@@ -1,0 +1,25 @@
+# Gradle / build
+.gradle/
+build/
+.kotlin/
+local.properties
+captures/
+
+# IDE
+.idea/
+*.iml
+
+# Artefactos
+*.apk
+*.aab
+
+# Config local (contiene datos del proyecto Firestore)
+app/src/main/assets/firestore.json
+
+# Voz Piper + motor sherpa-onnx (se descargan con scripts/fetch-tts-assets.sh)
+app/libs/
+app/src/main/assets/piper/
+muestras-voz/
+
+# SO
+.DS_Store

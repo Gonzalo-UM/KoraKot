@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Kora" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kora_night</item>
+        <item name="android:statusBarColor">@color/kora_night</item>
+        <item name="android:navigationBarColor">@color/kora_night</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
