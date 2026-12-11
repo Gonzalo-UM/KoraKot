@@ -1,5 +1,6 @@
 package com.kora.app.ui.components
 
+import com.kora.app.ui.theme.KoraThemes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,13 +50,7 @@ fun ScreenScaffold(
                 .height(58.dp)
                 .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
                 .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xE61A112A),
-                            Color(0xE63A1A52),
-                            Color(0xC7581C87),
-                        )
-                    )
+                    Brush.horizontalGradient(KoraThemes.current.topBar)
                 )
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

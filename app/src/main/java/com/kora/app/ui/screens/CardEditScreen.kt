@@ -1,5 +1,9 @@
 package com.kora.app.ui.screens
 
+import com.kora.app.data.DEFAULT_SUBCATEGORY_ID
+import com.kora.app.data.subcategoryIn
+import com.kora.app.data.subcategoriesOf
+import com.kora.app.data.Subcategory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -52,11 +56,15 @@ import com.kora.app.data.Card
 import com.kora.app.data.Category
 import com.kora.app.data.DEFAULT_CATEGORY_ID
 import com.kora.app.services.KoraTts
+import com.kora.app.ui.components.BackgroundSwatches
 import com.kora.app.ui.components.DESIGN_LABELS
+import com.kora.app.ui.components.FrameSwatches
+import com.kora.app.ui.components.KoraCard
 import com.kora.app.ui.components.ErrorBox
 import com.kora.app.ui.components.LoadingBox
 import com.kora.app.ui.components.ScreenScaffold
 import com.kora.app.ui.theme.Ink
+import com.kora.app.ui.theme.Panel
 import com.kora.app.ui.theme.Orange
 import com.kora.app.util.createCameraUri
 import com.kora.app.util.decodeDataUrl
@@ -67,6 +75,7 @@ import kotlinx.coroutines.launch
 fun CardEditScreen(
     cardId: String?,
     defaultCategoryId: String?,
+    defaultSubcategoryId: String? = null,
     repository: AppRepository,
     settings: AppSettings,
     onMenu: () -> Unit,
@@ -76,7 +85,16 @@ fun CardEditScreen(
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var categoryId by remember { mutableStateOf(defaultCategoryId ?: DEFAULT_CATEGORY_ID) }
+    var subcategoryId by remember { mutableStateOf(defaultSubcategoryId ?: DEFAULT_SUBCATEGORY_ID) }
+    var subcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
+    var allCards by remember { mutableStateOf<List<Card>?>(null) }
+    var showNewSubcategory by remember { mutableStateOf(false) }
+    var newSubcategoryName by remember { mutableStateOf("") }
     var design by remember { mutableStateOf(settings.cardDesign) }
+    var frame by remember { mutableStateOf(settings.cardFrame) }
+    var background by remember { mutableStateOf(settings.cardBackground) }
+    var cardColor by remember { mutableStateOf<String?>(null) }
+    var cardFont by remember { mutableStateOf<String?>(null) }
     var image by remember { mutableStateOf("") }
     var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
     var loading by remember { mutableStateOf(cardId != null) }
@@ -92,7 +110,7 @@ fun CardEditScreen(
     val keyboard = LocalSoftwareKeyboardController.current
 
     fun currentSnapshot(): String =
-        listOf(title, description, categoryId, design, image).joinToString("\u0001")
+        listOf(title, description, categoryId, subcategoryId, design, frame, background, image).joinToString("\u0001")
 
     // Snapshot de referencia para detectar cambios sin guardar. En modo edición se
     // rellena cuando termina de cargar la tarjeta.
@@ -107,13 +125,20 @@ fun CardEditScreen(
         error = null
         try {
             categories = repository.getCategories()
+            subcategories = repository.getSubcategories()
+            allCards = repository.getCards()
             if (cardId != null) {
-                val card = repository.getCards().find { it.id == cardId }
+                val card = allCards?.find { it.id == cardId }
                 if (card != null) {
                     title = card.title
                     description = card.description
                     categoryId = card.categoryId.ifBlank { DEFAULT_CATEGORY_ID }
+                    subcategoryId = card.subcategoryIn(subcategories)
                     design = card.design ?: settings.cardDesign
+                    frame = card.frame ?: settings.cardFrame
+                    background = card.background ?: settings.cardBackground
+                    cardColor = card.color
+                    cardFont = card.fontFamily
                     image = card.image
                 }
                 initialSnapshot = currentSnapshot()
@@ -151,6 +176,17 @@ fun CardEditScreen(
         }
     }
 
+    // Fondo propio de la tarjeta: foto de la galería o de la cámara
+    val pickBackground = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) uriToDataUrl(context, uri)?.let { background = it }
+    }
+    var pendingBackgroundUri by remember { mutableStateOf<Uri?>(null) }
+    val takeBackground = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val uri = pendingBackgroundUri
+        pendingBackgroundUri = null
+        if (success && uri != null) uriToDataUrl(context, uri)?.let { background = it }
+    }
+
     ScreenScaffold(
         title = if (cardId == null) "Nueva tarjeta" else "Editar tarjeta",
         onMenu = onMenu,
@@ -168,7 +204,10 @@ fun CardEditScreen(
                                         description = description.trim(),
                                         image = image,
                                         categoryId = categoryId,
+                                        subcategoryId = subcategoryId,
                                         design = design,
+                                        frame = frame,
+                                        background = background,
                                     ),
                                     settings,
                                 )
@@ -179,7 +218,10 @@ fun CardEditScreen(
                                         "title" to title.trim(),
                                         "description" to description.trim(),
                                         "categoryId" to categoryId,
+                                        "subcategoryId" to subcategoryId,
                                         "design" to design,
+                                        "frame" to frame,
+                                        "background" to background,
                                         "image" to image,
                                     ),
                                 )
@@ -197,9 +239,39 @@ fun CardEditScreen(
             error != null -> ErrorBox(error!!) { reload++ }
             loading -> LoadingBox()
             else -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp)
+                    // Recuadro oscuro para leer bien el formulario sobre el fondo ilustrado
+                    .background(Panel, RoundedCornerShape(24.dp))
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Vista previa con el borde y el fondo elegidos
+                KoraCard(
+                    card = Card(
+                        id = "preview",
+                        title = title.ifBlank { "Título" },
+                        description = description,
+                        image = image,
+                        categoryId = categoryId,
+                        color = cardColor,
+                        background = background,
+                        fontFamily = cardFont,
+                        design = design,
+                        frame = frame,
+                    ),
+                    categoryName = "",
+                    settings = settings,
+                    onTap = {},
+                    onEdit = {},
+                    onDelete = {},
+                    showActions = false,
+                    squareFill = 0.6f,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -220,11 +292,29 @@ fun CardEditScreen(
                         CategoryChip(
                             name = category.name,
                             selected = categoryId == category.id,
-                            onClick = { categoryId = category.id },
+                            onClick = {
+                                categoryId = category.id
+                                // Al cambiar de categoría se elige su primera subcategoría
+                                subcategoryId = subcategoriesOf(category.id, subcategories, allCards).first().id
+                            },
                         )
                     }
                     item {
                         CategoryChip("➕ Nueva", selected = false) { showNewCategory = true }
+                    }
+                }
+
+                Text("Subcategoría", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(subcategoriesOf(categoryId, subcategories, allCards), key = { it.id }) { sub ->
+                        CategoryChip(
+                            name = sub.name,
+                            selected = subcategoryId == sub.id,
+                            onClick = { subcategoryId = sub.id },
+                        )
+                    }
+                    item {
+                        CategoryChip("➕ Nueva", selected = false) { showNewSubcategory = true }
                     }
                 }
 
@@ -236,6 +326,28 @@ fun CardEditScreen(
                             selected = design == key,
                             onClick = { design = key },
                         )
+                    }
+                }
+
+                Text("Borde", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                FrameSwatches(frame, labelColor = Ink.copy(alpha = 0.6f)) { frame = it }
+
+                Text("Fondo", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                BackgroundSwatches(background, labelColor = Ink.copy(alpha = 0.6f)) { background = it }
+                val ownBackground = background.startsWith("data:") || background.startsWith("http")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CategoryChip("Foto de fondo", selected = false) {
+                        val uri = createCameraUri(context)
+                        pendingBackgroundUri = uri
+                        takeBackground.launch(uri)
+                    }
+                    CategoryChip("Fondo de galería", selected = false) {
+                        pickBackground.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
+                if (ownBackground) {
+                    TextButton(onClick = { background = "ninguno" }) {
+                        Text("Quitar fondo propio", color = Ink.copy(alpha = 0.7f))
                     }
                 }
 
@@ -317,6 +429,40 @@ fun CardEditScreen(
         )
     }
 
+    if (showNewSubcategory) {
+        AlertDialog(
+            onDismissRequest = { showNewSubcategory = false },
+            title = { Text("Nueva subcategoría") },
+            text = {
+                OutlinedTextField(
+                    value = newSubcategoryName,
+                    onValueChange = { newSubcategoryName = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newSubcategoryName.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            val created = runCatching { repository.createSubcategory(categoryId, newSubcategoryName) }.getOrNull()
+                            if (created != null) {
+                                subcategories = subcategories + created
+                                subcategoryId = created.id
+                            }
+                            newSubcategoryName = ""
+                            showNewSubcategory = false
+                        }
+                    },
+                ) { Text("Crear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewSubcategory = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
@@ -336,7 +482,7 @@ fun CardEditScreen(
 }
 
 @Composable
-private fun CategoryChip(name: String, selected: Boolean, onClick: () -> Unit) {
+internal fun CategoryChip(name: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         name,
         color = if (selected) Color.White else Ink.copy(alpha = 0.75f),

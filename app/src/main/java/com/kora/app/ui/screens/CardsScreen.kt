@@ -1,5 +1,11 @@
 package com.kora.app.ui.screens
 
+
+import androidx.compose.foundation.lazy.LazyRow
+import com.kora.app.data.DEFAULT_SUBCATEGORY_ID
+import com.kora.app.data.subcategoryIn
+import com.kora.app.data.subcategoriesOf
+import com.kora.app.data.Subcategory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,14 +62,18 @@ import kotlinx.coroutines.launch
 fun CardsScreen(
     categoryId: String,
     categoryName: String,
+    initialSubcategory: String?,
     repository: AppRepository,
     settings: AppSettings,
     settingsStore: SettingsStore,
     onMenu: () -> Unit,
     onCategoryEntered: (String) -> Unit,
     onEdit: (String) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (String?) -> Unit,
 ) {
+    // Subcategoría elegida (null = todas las de la categoría)
+    var selectedSub by remember(categoryId, initialSubcategory) { mutableStateOf(initialSubcategory) }
+    var subcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
     var cards by remember { mutableStateOf<List<Card>?>(null) }
     var layout by remember(categoryId) { mutableStateOf(settingsStore.getCategoryLayout(categoryId)) }
     var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
@@ -78,12 +88,18 @@ fun CardsScreen(
         try {
             cards = repository.getCards()
             categories = repository.getCategories()
+            subcategories = repository.getSubcategories()
         } catch (e: Exception) {
             error = e.message ?: "No se pudieron cargar las tarjetas"
         }
     }
 
-    val categoryCards = cards?.filter { (it.categoryId.ifBlank { DEFAULT_CATEGORY_ID }) == categoryId }.orEmpty()
+    val visibleSubs = subcategoriesOf(categoryId, subcategories, cards)
+    val categoryCards = cards
+        ?.filter { (it.categoryId.ifBlank { DEFAULT_CATEGORY_ID }) == categoryId }
+        ?.filter { selectedSub == null || it.subcategoryIn(subcategories) == selectedSub }
+        .orEmpty()
+    val subName = visibleSubs.firstOrNull { it.id == selectedSub }?.name
     val categoryNames = categories.associate { it.id to it.name }
 
     ScreenScaffold(
@@ -105,14 +121,27 @@ fun CardsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Tarjetas de $categoryName",
+                "Tarjetas de ${subName ?: categoryName}",
                 color = Ink,
                 fontFamily = FredokaOne,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 20.sp,
                 modifier = Modifier.weight(1f),
             )
-            PillButton("Nueva", onClick = onAdd, leadingIcon = Icons.Filled.Add)
+            PillButton("Nueva", onClick = { onAdd(selectedSub) }, leadingIcon = Icons.Filled.Add)
+        }
+        // Subcategorías de la categoría: se cambia de una a otra sin volver al menú
+        if (visibleSubs.size > 1 || (visibleSubs.size == 1 && visibleSubs[0].id != DEFAULT_SUBCATEGORY_ID)) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                item { CategoryChip("Todas", selected = selectedSub == null) { selectedSub = null } }
+                items(visibleSubs, key = { it.id }) { sub ->
+                    CategoryChip(sub.name, selected = selectedSub == sub.id) { selectedSub = sub.id }
+                }
+            }
         }
 
         val list = cards

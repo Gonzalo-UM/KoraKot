@@ -1,5 +1,8 @@
 package com.kora.app.ui
 
+import com.kora.app.data.Card
+import com.kora.app.data.Subcategory
+import com.kora.app.ui.theme.KoraThemes
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +34,8 @@ import com.kora.app.data.SettingsStore
 import com.kora.app.services.KoraTts
 import com.kora.app.ui.components.KoraBackground
 import com.kora.app.ui.components.KoraCritters
+import com.kora.app.ui.components.KoraFrontOverlay
+import com.kora.app.ui.components.KoraMothLayer
 import com.kora.app.ui.components.MenuDrawer
 import com.kora.app.ui.screens.CardEditScreen
 import com.kora.app.ui.screens.CardsScreen
@@ -43,7 +48,9 @@ fun KoraApp() {
     val context = LocalContext.current.applicationContext
     val repository = remember { AppRepository(FirestoreApi(FirestoreConfigLoader.load(context))) }
     val settingsStore = remember { SettingsStore(context) }
-    var settings by remember { mutableStateOf(settingsStore.load()) }
+    var settings by remember {
+        mutableStateOf(settingsStore.load().also { KoraThemes.current = KoraThemes.byKey(it.theme) })
+    }
 
     DisposableEffect(context) {
         KoraTts.ensure(context)
@@ -55,15 +62,21 @@ fun KoraApp() {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var menuCategories by remember { mutableStateOf<List<Category>>(emptyList()) }
+    var menuSubcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
+    var menuCards by remember { mutableStateOf<List<Card>?>(null) }
 
-    LaunchedEffect(Unit) {
-        runCatching { menuCategories = repository.getCategories() }
+    fun refreshMenu() {
+        scope.launch { runCatching { menuCategories = repository.getCategories() } }
+        scope.launch { runCatching { menuSubcategories = repository.getSubcategories() } }
+        scope.launch { runCatching { menuCards = repository.getCards() } }
     }
 
-    // Al abrir el menú se refrescan las categorías para que las recién
+    LaunchedEffect(Unit) { refreshMenu() }
+
+    // Al abrir el menú se refrescan categorías y subcategorías para que las recién
     // creadas aparezcan sin tener que cerrar y volver a abrir la app.
     val openMenu: () -> Unit = {
-        scope.launch { runCatching { menuCategories = repository.getCategories() } }
+        refreshMenu()
         scope.launch { drawerState.open() }
     }
 
@@ -77,22 +90,52 @@ fun KoraApp() {
     }
 
     Box(Modifier.fillMaxSize()) {
-        KoraBackground(animated = settings.animationsEnabled)
+        KoraBackground(animated = settings.animationsEnabled, scene = settings.appScene)
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
                 MenuDrawer(
                     categories = menuCategories,
+                    subcategories = menuSubcategories,
+                    cards = menuCards,
                     onNavigate = { route ->
                         scope.launch {
                             drawerState.close()
                             navigateTo(route)
                         }
                     },
+                    onDeleteCategory = { category ->
+                        scope.launch {
+                            runCatching { repository.deleteCategory(category.id) }
+                            refreshMenu()
+                            // Si se estaba viendo esa categoría (o era la última abierta), volver al inicio
+                            if (settings.lastCategoryId == category.id) {
+                                settings = settings.copy(lastCategoryId = DEFAULT_CATEGORY_ID)
+                                settingsStore.save(settings)
+                            }
+                            if (navController.currentBackStackEntry?.arguments?.getString("categoryId") == category.id) {
+                                drawerState.close()
+                                navigateTo("home")
+                            }
+                        }
+                    },
+                    onDeleteSubcategory = { category, sub ->
+                        scope.launch {
+                            runCatching { repository.deleteSubcategory(category.id, sub.id) }
+                            refreshMenu()
+                            val args = navController.currentBackStackEntry?.arguments
+                            if (args?.getString("categoryId") == category.id) {
+                                drawerState.close()
+                                navigateTo("cards/${category.id}?name=${Uri.encode(category.name)}")
+                            }
+                        }
+                    },
                 )
             },
         ) {
         Box(Modifier.fillMaxSize()) {
+        // Fauna (luciérnagas, hormigas, polilla) detrás de la UI para no tapar las tarjetas
+        KoraCritters(animated = settings.animationsEnabled)
         NavHost(
             navController = navController,
             startDestination = "home",
@@ -113,10 +156,11 @@ fun KoraApp() {
             }
 
             composable(
-                route = "cards/{categoryId}?name={name}",
+                route = "cards/{categoryId}?name={name}&sub={sub}",
                 arguments = listOf(
                     navArgument("categoryId") { type = NavType.StringType },
                     navArgument("name") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("sub") { type = NavType.StringType; nullable = true; defaultValue = null },
                 ),
             ) { entry ->
                 val categoryId = entry.arguments?.getString("categoryId") ?: DEFAULT_CATEGORY_ID
@@ -124,6 +168,7 @@ fun KoraApp() {
                 CardsScreen(
                     categoryId = categoryId,
                     categoryName = name,
+                    initialSubcategory = entry.arguments?.getString("sub"),
                     repository = repository,
                     settings = settings,
                     settingsStore = settingsStore,
@@ -133,20 +178,22 @@ fun KoraApp() {
                         settingsStore.save(settings)
                     },
                     onEdit = { cardId -> navController.navigate("edit?cardId=$cardId&categoryId=$categoryId") },
-                    onAdd = { navController.navigate("edit?categoryId=$categoryId") },
+                    onAdd = { sub -> navController.navigate("edit?categoryId=$categoryId&subcategoryId=${sub ?: ""}") },
                 )
             }
 
             composable(
-                route = "edit?cardId={cardId}&categoryId={categoryId}",
+                route = "edit?cardId={cardId}&categoryId={categoryId}&subcategoryId={subcategoryId}",
                 arguments = listOf(
                     navArgument("cardId") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("categoryId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("subcategoryId") { type = NavType.StringType; nullable = true; defaultValue = null },
                 ),
             ) { entry ->
                 CardEditScreen(
                     cardId = entry.arguments?.getString("cardId"),
                     defaultCategoryId = entry.arguments?.getString("categoryId"),
+                    defaultSubcategoryId = entry.arguments?.getString("subcategoryId")?.takeIf { it.isNotBlank() },
                     repository = repository,
                     settings = settings,
                     onMenu = openMenu,
@@ -162,13 +209,15 @@ fun KoraApp() {
                     projectId = FirestoreConfigLoader.load(context).projectId,
                     onMenu = openMenu,
                     onChange = { updated ->
+                        KoraThemes.current = KoraThemes.byKey(updated.theme)
                         settings = updated
                         settingsStore.save(updated)
                     },
                 )
             }
         }
-            KoraCritters(animated = settings.animationsEnabled)
+            KoraFrontOverlay(animated = settings.animationsEnabled)
+            KoraMothLayer(animated = settings.animationsEnabled)
         }
         }
     }

@@ -23,3 +23,6 @@ muestras-voz/
 
 # SO
 .DS_Store
+
+# Respaldos locales de imágenes de tarjetas (fotos personales)
+backup/
