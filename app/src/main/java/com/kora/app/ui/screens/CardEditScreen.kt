@@ -1,5 +1,10 @@
 package com.kora.app.ui.screens
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import com.kora.app.ui.components.IconPickerDialog
+import com.kora.app.ui.components.IconBadge
+import com.kora.app.data.shownIcon
 import com.kora.app.data.DEFAULT_SUBCATEGORY_ID
 import com.kora.app.data.subcategoryIn
 import com.kora.app.data.subcategoriesOf
@@ -89,6 +94,9 @@ fun CardEditScreen(
     var subcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
     var allCards by remember { mutableStateOf<List<Card>?>(null) }
     var showNewSubcategory by remember { mutableStateOf(false) }
+    // Ícono elegido para la categoría/subcategoría nueva y si el listado está abierto
+    var newIcon by remember { mutableStateOf("") }
+    var pickingIcon by remember { mutableStateOf(false) }
     var newSubcategoryName by remember { mutableStateOf("") }
     var design by remember { mutableStateOf(settings.cardDesign) }
     var frame by remember { mutableStateOf(settings.cardFrame) }
@@ -290,7 +298,7 @@ fun CardEditScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(categories, key = { it.id }) { category ->
                         CategoryChip(
-                            name = category.name,
+                            name = "${category.shownIcon} ${category.name}",
                             selected = categoryId == category.id,
                             onClick = {
                                 categoryId = category.id
@@ -308,7 +316,7 @@ fun CardEditScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(subcategoriesOf(categoryId, subcategories, allCards), key = { it.id }) { sub ->
                         CategoryChip(
-                            name = sub.name,
+                            name = "${sub.shownIcon} ${sub.name}",
                             selected = subcategoryId == sub.id,
                             onClick = { subcategoryId = sub.id },
                         )
@@ -400,24 +408,29 @@ fun CardEditScreen(
             onDismissRequest = { showNewCategory = false },
             title = { Text("Nueva categoría") },
             text = {
-                OutlinedTextField(
-                    value = newCategoryName,
-                    onValueChange = { newCategoryName = it },
-                    label = { Text("Nombre") },
-                    singleLine = true,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(newIcon.ifBlank { "📁" }, size = 52.dp) { pickingIcon = true }
+                    Spacer(Modifier.width(12.dp))
+                    OutlinedTextField(
+                        value = newCategoryName,
+                        onValueChange = { newCategoryName = it },
+                        label = { Text("Nombre") },
+                        singleLine = true,
+                    )
+                }
             },
             confirmButton = {
                 TextButton(
                     enabled = newCategoryName.isNotBlank(),
                     onClick = {
                         scope.launch {
-                            val created = runCatching { repository.createCategory(newCategoryName) }.getOrNull()
+                            val created = runCatching { repository.createCategory(newCategoryName, newIcon) }.getOrNull()
                             if (created != null) {
                                 categories = categories + created
                                 categoryId = created.id
                             }
                             newCategoryName = ""
+                            newIcon = ""
                             showNewCategory = false
                         }
                     },
@@ -434,24 +447,29 @@ fun CardEditScreen(
             onDismissRequest = { showNewSubcategory = false },
             title = { Text("Nueva subcategoría") },
             text = {
-                OutlinedTextField(
-                    value = newSubcategoryName,
-                    onValueChange = { newSubcategoryName = it },
-                    label = { Text("Nombre") },
-                    singleLine = true,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(newIcon.ifBlank { "🏷️" }, size = 52.dp) { pickingIcon = true }
+                    Spacer(Modifier.width(12.dp))
+                    OutlinedTextField(
+                        value = newSubcategoryName,
+                        onValueChange = { newSubcategoryName = it },
+                        label = { Text("Nombre") },
+                        singleLine = true,
+                    )
+                }
             },
             confirmButton = {
                 TextButton(
                     enabled = newSubcategoryName.isNotBlank(),
                     onClick = {
                         scope.launch {
-                            val created = runCatching { repository.createSubcategory(categoryId, newSubcategoryName) }.getOrNull()
+                            val created = runCatching { repository.createSubcategory(categoryId, newSubcategoryName, newIcon) }.getOrNull()
                             if (created != null) {
                                 subcategories = subcategories + created
                                 subcategoryId = created.id
                             }
                             newSubcategoryName = ""
+                            newIcon = ""
                             showNewSubcategory = false
                         }
                     },
@@ -460,6 +478,18 @@ fun CardEditScreen(
             dismissButton = {
                 TextButton(onClick = { showNewSubcategory = false }) { Text("Cancelar") }
             },
+        )
+    }
+
+    if (pickingIcon) {
+        IconPickerDialog(
+            title = "Elige un ícono",
+            current = newIcon,
+            onPick = {
+                newIcon = it
+                pickingIcon = false
+            },
+            onDismiss = { pickingIcon = false },
         )
     }
 

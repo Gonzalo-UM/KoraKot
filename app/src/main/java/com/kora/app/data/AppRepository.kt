@@ -13,42 +13,44 @@ class AppRepository(private val api: FirestoreApi) {
             Category(
                 id = name.substringAfterLast("/"),
                 name = str(fields, "name"),
+                icon = str(fields, "icon"),
             )
         }.sortedBy { it.name.lowercase(Locale.getDefault()) }
 
-    suspend fun createCategory(categoryName: String): Category {
+    suspend fun createCategory(categoryName: String, icon: String = ""): Category {
         val fields = JSONObject()
             .put("name", stringField(categoryName.trim()))
             .put("createdAt", timestampField(nowIso()))
+        if (icon.isNotBlank()) fields.put("icon", stringField(icon))
         val id = api.createDocument("categories", fields)
-        return Category(id = id, name = categoryName.trim())
+        return Category(id = id, name = categoryName.trim(), icon = icon)
+    }
+
+    suspend fun setCategoryIcon(categoryId: String, icon: String) {
+        api.updateDocument(api.documentName("categories", categoryId), JSONObject().put("icon", stringField(icon)), listOf("icon"))
     }
 
     /**
      * Las subcategorías se guardan como JSON en el campo "subcategories" de cada categoría
-     * ([{"id":..,"name":..}]). Así no hace falta otra colección y la app web no se ve afectada.
+     * ([{"id":..,"name":..,"icon":..}]). Así no hace falta otra colección y la app web no se ve afectada.
      */
     suspend fun getSubcategories(): List<Subcategory> =
         api.listDocuments("categories").flatMap { (name, fields) ->
-            val categoryId = name.substringAfterLast("/")
-            parseSubcategories(str(fields, "subcategories")).map { (id, subName) ->
-                Subcategory(id = id, name = subName, categoryId = categoryId)
-            }
+            parseSubcategories(name.substringAfterLast("/"), str(fields, "subcategories"))
         }
 
-    suspend fun createSubcategory(categoryId: String, subcategoryName: String): Subcategory {
-        val docName = api.documentName("categories", categoryId)
-        val current = api.listDocuments("categories")
-            .firstOrNull { it.first.substringAfterLast("/") == categoryId }
-            ?.let { parseSubcategories(str(it.second, "subcategories")) }
-            ?: throw IllegalStateException("La categoría no existe")
+    suspend fun createSubcategory(categoryId: String, subcategoryName: String, icon: String = ""): Subcategory {
+        val current = subcategoriesStored(categoryId)
         val id = subcategoryName.trim().lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "sub" } +
             "-" + java.util.UUID.randomUUID().toString().take(6)
-        val updated = current + (id to subcategoryName.trim())
-        val json = org.json.JSONArray()
-        updated.forEach { (subId, subName) -> json.put(JSONObject().put("id", subId).put("name", subName)) }
-        api.updateDocument(docName, JSONObject().put("subcategories", stringField(json.toString())), listOf("subcategories"))
-        return Subcategory(id = id, name = subcategoryName.trim(), categoryId = categoryId)
+        val created = Subcategory(id = id, name = subcategoryName.trim(), categoryId = categoryId, icon = icon)
+        saveSubcategories(categoryId, current + created)
+        return created
+    }
+
+    suspend fun setSubcategoryIcon(categoryId: String, subcategoryId: String, icon: String) {
+        val current = subcategoriesStored(categoryId)
+        saveSubcategories(categoryId, current.map { if (it.id == subcategoryId) it.copy(icon = icon) else it })
     }
 
     /**
@@ -69,25 +71,43 @@ class AppRepository(private val api: FirestoreApi) {
      * subcategoría "Default".
      */
     suspend fun deleteSubcategory(categoryId: String, subcategoryId: String) {
-        val docName = api.documentName("categories", categoryId)
-        val current = api.listDocuments("categories")
-            .firstOrNull { it.first.substringAfterLast("/") == categoryId }
-            ?.let { parseSubcategories(str(it.second, "subcategories")) }
-            ?: throw IllegalStateException("La categoría no existe")
+        val current = subcategoriesStored(categoryId)
         getCards()
             .filter { it.categoryId == categoryId && it.subcategoryId == subcategoryId }
             .forEach { card -> updateCard(card.id, mapOf("subcategoryId" to DEFAULT_SUBCATEGORY_ID)) }
-        val json = org.json.JSONArray()
-        current.filter { it.first != subcategoryId }
-            .forEach { (subId, subName) -> json.put(JSONObject().put("id", subId).put("name", subName)) }
-        api.updateDocument(docName, JSONObject().put("subcategories", stringField(json.toString())), listOf("subcategories"))
+        saveSubcategories(categoryId, current.filter { it.id != subcategoryId })
     }
 
-    private fun parseSubcategories(raw: String): List<Pair<String, String>> = runCatching {
+    private suspend fun subcategoriesStored(categoryId: String): List<Subcategory> =
+        api.listDocuments("categories")
+            .firstOrNull { it.first.substringAfterLast("/") == categoryId }
+            ?.let { parseSubcategories(categoryId, str(it.second, "subcategories")) }
+            ?: throw IllegalStateException("La categoría no existe")
+
+    private suspend fun saveSubcategories(categoryId: String, subcategories: List<Subcategory>) {
+        val json = org.json.JSONArray()
+        subcategories.forEach { sub ->
+            val item = JSONObject().put("id", sub.id).put("name", sub.name)
+            if (sub.icon.isNotBlank()) item.put("icon", sub.icon)
+            json.put(item)
+        }
+        api.updateDocument(
+            api.documentName("categories", categoryId),
+            JSONObject().put("subcategories", stringField(json.toString())),
+            listOf("subcategories"),
+        )
+    }
+
+    private fun parseSubcategories(categoryId: String, raw: String): List<Subcategory> = runCatching {
         val array = org.json.JSONArray(raw.ifBlank { "[]" })
         (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
-            item.getString("id") to item.getString("name")
+            Subcategory(
+                id = item.getString("id"),
+                name = item.getString("name"),
+                categoryId = categoryId,
+                icon = item.optString("icon", ""),
+            )
         }
     }.getOrDefault(emptyList())
 

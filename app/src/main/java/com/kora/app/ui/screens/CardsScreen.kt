@@ -1,6 +1,7 @@
 package com.kora.app.ui.screens
 
 
+import com.kora.app.data.shownIcon
 import androidx.compose.foundation.lazy.LazyRow
 import com.kora.app.data.DEFAULT_SUBCATEGORY_ID
 import com.kora.app.data.subcategoryIn
@@ -103,7 +104,7 @@ fun CardsScreen(
     val categoryNames = categories.associate { it.id to it.name }
 
     ScreenScaffold(
-        title = "📁 $categoryName",
+        title = "${categories.firstOrNull { it.id == categoryId }?.shownIcon ?: "📁"} $categoryName",
         onMenu = onMenu,
         actions = {
             IconButton(onClick = {
@@ -139,7 +140,7 @@ fun CardsScreen(
             ) {
                 item { CategoryChip("Todas", selected = selectedSub == null) { selectedSub = null } }
                 items(visibleSubs, key = { it.id }) { sub ->
-                    CategoryChip(sub.name, selected = selectedSub == sub.id) { selectedSub = sub.id }
+                    CategoryChip("${sub.shownIcon} ${sub.name}", selected = selectedSub == sub.id) { selectedSub = sub.id }
                 }
             }
         }

@@ -1,5 +1,10 @@
 package com.kora.app.ui
 
+import com.kora.app.ui.components.TOP_BAR_HEIGHT_DP
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.kora.app.data.Card
 import com.kora.app.data.Subcategory
 import com.kora.app.ui.theme.KoraThemes
@@ -119,6 +124,23 @@ fun KoraApp() {
                             }
                         }
                     },
+                    onCategoryIcon = { category, icon ->
+                        // Se actualiza al tiro en el menú y luego se guarda
+                        menuCategories = menuCategories.map { if (it.id == category.id) it.copy(icon = icon) else it }
+                        scope.launch {
+                            runCatching { repository.setCategoryIcon(category.id, icon) }
+                            refreshMenu()
+                        }
+                    },
+                    onSubcategoryIcon = { category, sub, icon ->
+                        menuSubcategories = menuSubcategories.map {
+                            if (it.id == sub.id && it.categoryId == category.id) it.copy(icon = icon) else it
+                        }
+                        scope.launch {
+                            runCatching { repository.setSubcategoryIcon(category.id, sub.id, icon) }
+                            refreshMenu()
+                        }
+                    },
                     onDeleteSubcategory = { category, sub ->
                         scope.launch {
                             runCatching { repository.deleteSubcategory(category.id, sub.id) }
@@ -216,8 +238,17 @@ fun KoraApp() {
                 )
             }
         }
-            KoraFrontOverlay(animated = settings.animationsEnabled)
-            KoraMothLayer(animated = settings.animationsEnabled)
+            // Plantas del frente y aves/polillas en vuelo: solo bajo la barra superior, nunca encima
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(top = TOP_BAR_HEIGHT_DP.dp)
+                    .clipToBounds(),
+            ) {
+                KoraFrontOverlay(animated = settings.animationsEnabled)
+                KoraMothLayer(animated = settings.animationsEnabled)
+            }
         }
         }
     }

@@ -1,5 +1,6 @@
 package com.kora.app.ui.components
 
+import androidx.compose.ui.draw.clipToBounds
 import com.kora.app.ui.theme.KoraThemes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.kora.app.ui.theme.FredokaOne
 import com.kora.app.ui.theme.Ink
 
+/** Alto de la barra superior; las capas decorativas empiezan bajo ella. */
+const val TOP_BAR_HEIGHT_DP = 58
+
 /** Barra superior translúcida + área de contenido, igual en todas las pantallas. */
 @Composable
 fun ScreenScaffold(
@@ -47,7 +51,7 @@ fun ScreenScaffold(
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(TOP_BAR_HEIGHT_DP.dp)
                 .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
                 .background(
                     Brush.horizontalGradient(KoraThemes.current.topBar)
@@ -71,7 +75,10 @@ fun ScreenScaffold(
             )
             actions()
         }
-        content()
+        // El contenido se recorta bajo la barra: nada (ramas, aves, tarjetas al desplazar) la tapa
+        Column(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+            content()
+        }
     }
 }
 

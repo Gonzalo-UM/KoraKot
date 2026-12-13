@@ -25,7 +25,12 @@ data class Card(
 data class Category(
     val id: String = "",
     val name: String = "",
+    // Emoji elegido por el usuario (vacío = ícono por defecto)
+    val icon: String = "",
 )
+
+/** Ícono a mostrar de una categoría. */
+val Category.shownIcon: String get() = icon.ifBlank { "📁" }
 
 /**
  * Subcategoría de una categoría (colección "subcategories"). Las tarjetas siguen guardando su
@@ -36,7 +41,11 @@ data class Subcategory(
     val name: String = "",
     val categoryId: String = "",
     val createdAt: String? = null,
+    val icon: String = "",
 )
+
+/** Ícono a mostrar de una subcategoría. */
+val Subcategory.shownIcon: String get() = icon.ifBlank { "🏷️" }
 
 /** Subcategoría virtual para las tarjetas que no tienen una (o cuando la categoría no tiene ninguna). */
 const val DEFAULT_SUBCATEGORY_ID = "default"
