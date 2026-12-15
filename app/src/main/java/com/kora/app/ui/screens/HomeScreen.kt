@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.BoxScope
@@ -72,6 +73,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kora.app.R
 import com.kora.app.data.AppSettings
+import com.kora.app.data.Card
+import com.kora.app.ui.components.QuickCardsRow
 import com.kora.app.services.KoraTts
 import com.kora.app.ui.components.CategoryBadge
 import com.kora.app.ui.components.LogoHeart
@@ -99,7 +102,14 @@ fun HomeScreen(
     onCreate: () -> Unit,
     onMenu: () -> Unit,
     settings: AppSettings,
+    favorites: List<Card> = emptyList(),
+    recents: List<Card> = emptyList(),
+    onCardTap: (Card) -> Unit = {},
 ) {
+    // Las recientes quedan en el orden con que se abrió el Inicio: si se reordenaran al tocar,
+    // el siguiente toque caería en otra tarjeta
+    var shownRecents by remember { mutableStateOf<List<Card>>(emptyList()) }
+    if (shownRecents.isEmpty() && recents.isNotEmpty()) shownRecents = recents
     val name = settings.userName.trim()
     val logoColor = resolveLogoColor(settings.logoColor, Grape)
 
@@ -214,6 +224,15 @@ fun HomeScreen(
                 containerColor = WoodButton,
                 shadowColor = WoodButtonShadow,
             )
+            // Accesos rápidos: tocar = decir la palabra y sumarla a la barra de frases
+            if (favorites.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                QuickCardsRow("⭐ Favoritas", favorites, onCardTap)
+            }
+            if (shownRecents.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                QuickCardsRow("🕘 Recientes", shownRecents, onCardTap)
+            }
 
             // Hueco para ver el tronco fijo del fondo; al desplazar, la tarjeta pasa por encima
             Spacer(Modifier.height(300.dp))

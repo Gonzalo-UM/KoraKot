@@ -52,6 +52,16 @@ import com.kora.app.ui.screens.CardsScreen
 import com.kora.app.ui.screens.HomeScreen
 import com.kora.app.ui.screens.SettingsScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.kora.app.data.LocalStore
+import com.kora.app.ui.components.PhraseBar
+
+/** Palabras máximas en la barra de frases. */
+private const val MAX_PHRASE_WORDS = 20
 
 /**
  * Raíz de la app: sin sesión muestra el login; con sesión, la app del usuario
@@ -91,7 +101,9 @@ fun KoraApp() {
 @Composable
 private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> Unit) {
     val context = LocalContext.current.applicationContext
-    val repository = remember { AppRepository(api, session.uid, CardMediaCache(context)) }
+    val repository = remember {
+        AppRepository(api, session.uid, CardMediaCache(context), LocalStore(context, session.uid))
+    }
     val settingsStore = remember { SettingsStore(context, session.uid, session.name) }
     var settings by remember {
         mutableStateOf(settingsStore.load().also { KoraThemes.current = KoraThemes.byKey(it.theme) })
@@ -110,10 +122,34 @@ private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> U
     var menuSubcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
     var menuCards by remember { mutableStateOf<List<Card>?>(null) }
 
+    // Barra de frases, favoritas y recientes
+    val phrase = remember { mutableStateListOf<Card>() }
+    var favoriteIds by remember { mutableStateOf(settingsStore.favorites()) }
+    var recentIds by remember { mutableStateOf(settingsStore.recents()) }
+    val onCardTap: (Card) -> Unit = { card ->
+        KoraTts.speak(card.title)
+        if (phrase.lastOrNull()?.id != card.id && phrase.size < MAX_PHRASE_WORDS) phrase.add(card)
+        recentIds = settingsStore.addRecent(card.id)
+    }
+    val onToggleFavorite: (String) -> Unit = { id -> favoriteIds = settingsStore.toggleFavorite(id) }
+    var offline by remember { mutableStateOf(false) }
+
     fun refreshMenu() {
         scope.launch { runCatching { menuCategories = repository.getCategories() } }
         scope.launch { runCatching { menuSubcategories = repository.getSubcategories() } }
-        scope.launch { runCatching { menuCards = repository.getCards() } }
+        scope.launch {
+            runCatching { menuCards = repository.getCards() }
+            offline = repository.offline
+        }
+    }
+
+    // Sin internet: cada 20 s se reintenta (así se envían los cambios guardados en cola)
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2_000)
+            offline = repository.offline
+            if (offline && System.currentTimeMillis() / 2_000 % 10 == 0L) refreshMenu()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -228,6 +264,9 @@ private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> U
                     onCreate = { navController.navigate("edit?categoryId=default") },
                     onMenu = openMenu,
                     settings = settings,
+                    favorites = favoriteIds.mapNotNull { id -> menuCards?.firstOrNull { it.id == id } },
+                    recents = recentIds.mapNotNull { id -> menuCards?.firstOrNull { it.id == id } },
+                    onCardTap = onCardTap,
                 )
             }
 
@@ -255,6 +294,12 @@ private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> U
                     },
                     onEdit = { cardId -> navController.navigate("edit?cardId=$cardId&categoryId=$categoryId") },
                     onAdd = { sub -> navController.navigate("edit?categoryId=$categoryId&subcategoryId=${sub ?: ""}") },
+                    onCardTap = onCardTap,
+                    favorites = favoriteIds,
+                    onToggleFavorite = onToggleFavorite,
+                    onOpenCategory = { category ->
+                        navigateTo("cards/${category.id}?name=${Uri.encode(category.name)}")
+                    },
                 )
             }
 
@@ -302,6 +347,17 @@ private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> U
             ) {
                 KoraFrontOverlay(animated = settings.animationsEnabled)
                 KoraMothLayer(animated = settings.animationsEnabled)
+            }
+            val route = navController.currentBackStackEntryAsState().value?.destination?.route.orEmpty()
+            if (phrase.isNotEmpty() && (route == "home" || route.startsWith("cards/"))) {
+                PhraseBar(
+                    words = phrase,
+                    onSpeak = { KoraTts.speak(phrase.joinToString(" ") { it.title }) },
+                    onRemoveAt = { index -> if (index in phrase.indices) phrase.removeAt(index) },
+                    onBackspace = { if (phrase.isNotEmpty()) phrase.removeAt(phrase.lastIndex) },
+                    onClear = { phrase.clear() },
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp),
+                )
             }
         }
         }

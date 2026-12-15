@@ -65,7 +65,34 @@ class SettingsStore(context: Context, uid: String? = null, private val defaultNa
         prefs.edit().putStringSet("seededBase", seededBase() + ids).apply()
     }
 
+    /** Tarjetas favoritas (ids), en el orden en que se marcaron. */
+    fun favorites(): List<String> = idList("favorites")
+
+    fun toggleFavorite(cardId: String): List<String> {
+        val current = favorites()
+        val next = if (cardId in current) current - cardId else current + cardId
+        saveIdList("favorites", next)
+        return next
+    }
+
+    /** Últimas tarjetas tocadas (ids), la más reciente primero. */
+    fun recents(): List<String> = idList("recents")
+
+    fun addRecent(cardId: String): List<String> {
+        val next = (listOf(cardId) + recents().filter { it != cardId }).take(MAX_RECENTS)
+        saveIdList("recents", next)
+        return next
+    }
+
+    private fun idList(key: String): List<String> =
+        prefs.getString(key, "").orEmpty().split(",").filter { it.isNotBlank() }
+
+    private fun saveIdList(key: String, ids: List<String>) {
+        prefs.edit().putString(key, ids.joinToString(",")).apply()
+    }
+
     private companion object {
         const val LEGACY = "kora-settings"
+        const val MAX_RECENTS = 12
     }
 }

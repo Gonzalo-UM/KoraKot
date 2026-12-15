@@ -34,7 +34,7 @@ object KoraTts {
     const val PIPER_FEMALE = "piper:1"
     private const val PIPER_DIR = "piper"
     private const val PIPER_MODEL = "es_ES-sharvard-medium.onnx"
-    private const val DATA_VERSION = "1"
+    private const val DATA_VERSION = "2" // 2: solo el diccionario de español
     private const val TAG = "KoraTts"
 
     private var appContext: Context? = null
@@ -122,7 +122,15 @@ object KoraTts {
         val voiceId = selectedVoiceName.ifBlank { PIPER_FEMALE }
         if (voiceId.startsWith("piper:") && !piperFailed && appContext != null) {
             val speaker = if (voiceId == PIPER_MALE) 0 else 1
-            worker.execute { speakWithPiper(id, phrase, speaker) }
+            worker.execute {
+                // Un error aquí no debe cerrar la app: se intenta con la voz del sistema
+                try {
+                    speakWithPiper(id, phrase, speaker)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Falló la voz Piper; se usa la del sistema", t)
+                    speakWithSystem(phrase)
+                }
+            }
         } else {
             speakWithSystem(phrase)
         }
@@ -204,7 +212,19 @@ object KoraTts {
             return
         }
         if (id != requestId.get() || samples.isEmpty()) return
-        play(samples, engine.sampleRate())
+        // A veces Android no entrega la salida de audio a tiempo (p. ej. justo al volver a la app):
+        // se reintenta una vez y, si sigue fallando, habla la voz del sistema.
+        for (attempt in 1..2) {
+            try {
+                play(samples, engine.sampleRate())
+                return
+            } catch (t: Throwable) {
+                Log.w(TAG, "No se pudo reproducir el audio (intento $attempt)", t)
+                if (id != requestId.get()) return
+                Thread.sleep(150)
+            }
+        }
+        speakWithSystem(text)
     }
 
     private fun play(samples: FloatArray, sampleRate: Int) {
@@ -225,12 +245,21 @@ object KoraTts {
             .setBufferSizeInBytes(samples.size * 4)
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
-        audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-        synchronized(this) {
-            releaseTrack()
-            track = audioTrack
+        try {
+            // En modo estático el estado es NO_STATIC_DATA hasta escribir las muestras
+            check(audioTrack.state != AudioTrack.STATE_UNINITIALIZED) { "AudioTrack sin inicializar" }
+            audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+            check(audioTrack.state == AudioTrack.STATE_INITIALIZED) { "AudioTrack sin datos" }
+            synchronized(this) {
+                releaseTrack()
+                track = audioTrack
+            }
+            audioTrack.play()
+        } catch (t: Throwable) {
+            synchronized(this) { if (track === audioTrack) track = null }
+            runCatching { audioTrack.release() }
+            throw t
         }
-        audioTrack.play()
     }
 
     @Synchronized

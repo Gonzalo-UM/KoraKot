@@ -8,6 +8,10 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/** Firestore respondió con un error HTTP (permisos, documento inexistente, etc.). */
+class FirestoreHttpException(val code: Int, message: String) : IllegalStateException(message)
 
 /** Documento leído de Firestore: nombre completo, campos y fecha de última modificación. */
 data class FirestoreDoc(
@@ -30,7 +34,12 @@ class FirestoreApi(
     private val tokenProvider: (suspend () -> String?)? = null,
 ) {
 
-    private val client = OkHttpClient()
+    // Tiempos cortos: sin buena señal es mejor pasar pronto a los datos guardados en el teléfono
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .build()
     private val jsonType = "application/json".toMediaType()
     private val root = "https://firestore.googleapis.com/v1"
     private val base = "$root/projects/${config.projectId}/databases/(default)/documents"
@@ -42,7 +51,7 @@ class FirestoreApi(
     }
 
     private fun check(code: Int, ok: Boolean, body: String) {
-        if (!ok) throw IllegalStateException("Firestore HTTP $code: ${body.take(200)}")
+        if (!ok) throw FirestoreHttpException(code, "Firestore HTTP $code: ${body.take(200)}")
     }
 
     /**
@@ -108,10 +117,11 @@ class FirestoreApi(
         return out
     }
 
-    /** Crea un documento y devuelve su id. */
-    suspend fun createDocument(collection: String, fields: JSONObject): String {
+    /** Crea un documento (con [documentId] si se da) y devuelve su id. */
+    suspend fun createDocument(collection: String, fields: JSONObject, documentId: String? = null): String {
         val body = JSONObject().put("fields", fields).toString()
-        val builder = request("$base/$collection?key=${config.apiKey}")
+        val idParam = documentId?.let { "documentId=$it&" }.orEmpty()
+        val builder = request("$base/$collection?${idParam}key=${config.apiKey}")
         return withContext(Dispatchers.IO) {
             client.newCall(builder.post(body.toRequestBody(jsonType)).build()).execute().use { response ->
                 val text = response.body?.string().orEmpty()

@@ -30,7 +30,7 @@ data class Category(
 )
 
 /** Ícono a mostrar de una categoría. */
-val Category.shownIcon: String get() = icon.ifBlank { "📁" }
+val Category.shownIcon: String get() = icon.ifBlank { if (id == DEFAULT_CATEGORY_ID) "🌈" else "📁" }
 
 /**
  * Subcategoría de una categoría (colección "subcategories"). Las tarjetas siguen guardando su
@@ -49,7 +49,7 @@ val Subcategory.shownIcon: String get() = icon.ifBlank { "🏷️" }
 
 /** Subcategoría virtual para las tarjetas que no tienen una (o cuando la categoría no tiene ninguna). */
 const val DEFAULT_SUBCATEGORY_ID = "default"
-const val DEFAULT_SUBCATEGORY_NAME = "Default"
+const val DEFAULT_SUBCATEGORY_NAME = "Otras"
 
 /** Subcategoría real de la tarjeta, o "default" si no tiene o ya no existe. */
 fun Card.subcategoryIn(subcategories: List<Subcategory>): String {
@@ -69,8 +69,12 @@ fun subcategoriesOf(categoryId: String, subcategories: List<Subcategory>, cards:
     return if (real.isEmpty() || orphans) listOf(default) + real else real
 }
 
+/**
+ * "Todo": muestra todas las tarjetas del usuario. Usa el id "default" (el de las tarjetas sin
+ * categoría), así esas tarjetas también se ven aquí.
+ */
 const val DEFAULT_CATEGORY_ID = "default"
-const val DEFAULT_CATEGORY_NAME = "Default"
+const val DEFAULT_CATEGORY_NAME = "Todo"
 
 // ---------- Helpers para leer y escribir campos de Firestore ----------
 

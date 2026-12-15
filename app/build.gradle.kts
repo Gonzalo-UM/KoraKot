@@ -15,10 +15,6 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // sherpa-onnx trae librerías nativas por ABI; sin x86 de 32 bits para no inflar el APK.
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-        }
     }
 
     // El modelo de voz se lee directo desde assets: mejor sin comprimir.
@@ -26,9 +22,26 @@ android {
         noCompress += listOf("onnx")
     }
 
+    // Un APK por tipo de procesador (cada uno lleva solo su motor de voz): arm64-v8a para
+    // tablets y teléfonos actuales, armeabi-v7a para equipos antiguos y x86_64 para el emulador.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Código optimizado y sin lo que no se usa: APK más chico y la app más fluida
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Misma firma que la versión de prueba: así sirve la huella SHA-1 registrada en
+            // Firebase para entrar con Google. Para Play Store hará falta una clave propia.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

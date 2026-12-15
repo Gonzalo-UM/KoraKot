@@ -236,6 +236,8 @@ fun KoraCard(
     designOverride: String? = null,
     squareFill: Float = 1f,
     showActions: Boolean = true,
+    favorite: Boolean? = null,
+    onToggleFavorite: () -> Unit = {},
 ) {
     val design = designOverride ?: card.design ?: settings.cardDesign
     // Las claves del otro tema se traducen a su equivalente del tema en uso
@@ -287,6 +289,26 @@ fun KoraCard(
         if (frame != null) {
             // El marco va por encima del card (fuera del recorte); más fino y corrido hacia afuera
             FrameOverlay(frame, Modifier.matchParentSize().padding(bottom = 6.dp), corner = 30.dp, outset = 6.dp)
+        }
+        // Estrella de favorita (arriba a la derecha, por encima del marco)
+        if (favorite != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp)
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.88f))
+                    .clickable(onClick = onToggleFavorite),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (favorite) "★" else "☆",
+                    color = if (favorite) Color(0xFFF2A900) else Color(0xFF8E7FAE),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }

@@ -1,8 +1,10 @@
 package com.kora.app.data
 
+import android.util.Log
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,35 +22,152 @@ class AppRepository(
     private val api: FirestoreApi,
     private val ownerId: String,
     private val media: CardMediaCache? = null,
+    private val local: LocalStore? = null,
 ) {
 
     // Memoria breve: el menú pide categorías, subcategorías y tarjetas a la vez; así se
     // consultan una sola vez. Cualquier escritura la invalida.
     private val memo = mutableMapOf<String, Pair<Long, List<FirestoreDoc>>>()
     private val memoLock = Mutex()
+    private val flushLock = Mutex()
+
+    /** true si la última lectura salió de la copia del teléfono por falta de internet. */
+    @Volatile
+    var offline: Boolean = false
+        private set
 
     private suspend fun mine(collection: String, select: List<String>? = null): List<FirestoreDoc> =
         memoLock.withLock {
             val key = collection + (select?.joinToString(",") ?: "")
             memo[key]?.let { (time, docs) -> if (System.currentTimeMillis() - time < MEMO_MS) return@withLock docs }
-            val docs = api.query(collection, "ownerId", ownerId, select)
+            val docs = readMine(collection, select)
             memo[key] = System.currentTimeMillis() to docs
             docs
         }
 
+    /** Lee de Firestore y guarda la copia local; sin internet usa esa copia. */
+    private suspend fun readMine(collection: String, select: List<String>?): List<FirestoreDoc> {
+        val store = local ?: return api.query(collection, "ownerId", ownerId, select)
+        flushPending()
+        // Con cambios aún sin enviar, la copia local es la más al día
+        if (store.hasPending()) {
+            offline = true
+            return store.snapshot(collection).orEmpty()
+        }
+        return try {
+            api.query(collection, "ownerId", ownerId, select).also {
+                store.saveSnapshot(collection, it)
+                offline = false
+            }
+        } catch (e: IOException) {
+            offline = true
+            store.snapshot(collection) ?: throw IOException("Sin conexión a internet y aún no hay tarjetas guardadas en este dispositivo.", e)
+        }
+    }
+
+    /** Envía los cambios hechos sin conexión, en orden. Se detiene si sigue sin internet. */
+    suspend fun flushPending() {
+        val store = local ?: return
+        if (!flushLock.tryLock()) return
+        try {
+            while (true) {
+                val op = store.pending().firstOrNull() ?: break
+                try {
+                    send(op)
+                } catch (e: IOException) {
+                    return
+                } catch (e: FirestoreHttpException) {
+                    // Ya existe (se envió antes) o ya no se puede aplicar: no bloquear la cola
+                    Log.w("AppRepository", "Cambio sin conexión descartado: ${op.type} ${op.id}", e)
+                }
+                store.dropFirst()
+            }
+        } finally {
+            flushLock.unlock()
+        }
+    }
+
+    private suspend fun send(op: PendingOp) {
+        when (op.type) {
+            "create" -> api.createDocument(op.collection, op.fields, op.id)
+            "update" -> api.updateDocument(api.documentName(op.collection, op.id), op.fields, op.paths)
+            "delete" -> api.deleteDocument(api.documentName(op.collection, op.id))
+        }
+    }
+
+    /** Aplica el cambio a la copia local y lo envía; sin internet queda en cola. */
+    private suspend fun write(op: PendingOp) {
+        memo.clear()
+        val store = local
+        if (store == null) {
+            send(op)
+            return
+        }
+        applyLocally(store, op)
+        if (store.hasPending()) {
+            store.enqueue(op)
+            flushPending()
+            return
+        }
+        try {
+            send(op)
+        } catch (e: IOException) {
+            offline = true
+            store.enqueue(op)
+        }
+    }
+
+    private fun applyLocally(store: LocalStore, op: PendingOp) {
+        val docs = store.snapshot(op.collection)?.toMutableList() ?: mutableListOf()
+        val stamp = "local-${System.currentTimeMillis()}"
+        val name = api.documentName(op.collection, op.id)
+        val index = docs.indexOfFirst { it.id == op.id }
+        when (op.type) {
+            "create" -> {
+                val fields = JSONObject(op.fields.toString())
+                if (op.collection == "cards") {
+                    media?.put(op.id, stamp, CardMediaCache.Media(str(fields, "image"), str(fields, "audioUrl")))
+                    fields.remove("image")
+                    fields.remove("audioUrl")
+                }
+                if (index >= 0) docs.removeAt(index)
+                docs.add(FirestoreDoc(name, fields, stamp))
+            }
+            "update" -> if (index >= 0) {
+                val old = docs[index]
+                val fields = JSONObject(old.fields.toString())
+                op.paths.forEach { path -> if (op.fields.has(path)) fields.put(path, op.fields.get(path)) }
+                if (op.collection == "cards") {
+                    val previous = media?.get(op.id, old.updateTime)
+                    val image = if ("image" in op.paths) str(op.fields, "image") else previous?.image.orEmpty()
+                    val audio = if ("audioUrl" in op.paths) str(op.fields, "audioUrl") else previous?.audioUrl.orEmpty()
+                    media?.put(op.id, stamp, CardMediaCache.Media(image, audio))
+                    fields.remove("image")
+                    fields.remove("audioUrl")
+                }
+                docs[index] = FirestoreDoc(name, fields, stamp)
+            }
+            "delete" -> if (index >= 0) docs.removeAt(index)
+        }
+        store.saveSnapshot(op.collection, docs)
+    }
+
     private suspend fun create(collection: String, fields: JSONObject): String {
-        memo.clear()
-        return api.createDocument(collection, fields)
+        val id = newId()
+        write(PendingOp("create", collection, id, fields))
+        return id
     }
 
-    private suspend fun update(collection: String, id: String, fields: JSONObject, paths: List<String>) {
-        memo.clear()
-        api.updateDocument(api.documentName(collection, id), fields, paths)
-    }
+    private suspend fun update(collection: String, id: String, fields: JSONObject, paths: List<String>) =
+        write(PendingOp("update", collection, id, fields, paths))
 
-    private suspend fun delete(collection: String, id: String) {
-        memo.clear()
-        api.deleteDocument(api.documentName(collection, id))
+    private suspend fun delete(collection: String, id: String) = write(PendingOp("delete", collection, id))
+
+    /** Id de documento como los de Firestore (20 letras y números), creado en el teléfono. */
+    private fun newId(): String {
+        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        val random = java.security.SecureRandom()
+        return (1..20).map { chars[random.nextInt(chars.length)] }.joinToString("")
     }
 
     /**
@@ -60,7 +179,10 @@ class AppRepository(
     suspend fun seedBase(skip: Set<String>): Set<String> {
         val baseCategories = api.query("categories", "ownerId", BASE_OWNER)
         if (baseCategories.isEmpty()) return emptySet()
-        val have = mine("categories").map { str(it.fields, "baseId") }.toSet()
+        val mineNow = mine("categories")
+        // Sin internet no se sabe con certeza qué tiene el usuario: no copiar nada (evita duplicados)
+        if (offline) return emptySet()
+        val have = mineNow.map { str(it.fields, "baseId") }.toSet()
         val satisfied = baseCategories.map { it.id }.filter { it in have }.toMutableSet()
         val todo = baseCategories.filter { it.id !in have && it.id !in skip }
         if (todo.isEmpty()) return satisfied
@@ -213,11 +335,18 @@ class AppRepository(
         val result = mutableMapOf<String, CardMediaCache.Media>()
         val missing = mutableListOf<FirestoreDoc>()
         docs.forEach { doc -> cache.get(doc.id, doc.updateTime)?.let { result[doc.id] = it } ?: missing.add(doc) }
+        // Las creadas sin conexión aún no están en Firestore: no hay qué descargar
+        missing.removeAll { it.updateTime.startsWith("local-") }
         if (missing.isNotEmpty()) {
-            api.batchGet(missing.map { it.name }, listOf("image", "audioUrl")).forEach { full ->
-                val item = CardMediaCache.Media(str(full.fields, "image"), str(full.fields, "audioUrl"))
-                cache.put(full.id, full.updateTime, item)
-                result[full.id] = item
+            try {
+                api.batchGet(missing.map { it.name }, listOf("image", "audioUrl")).forEach { full ->
+                    val item = CardMediaCache.Media(str(full.fields, "image"), str(full.fields, "audioUrl"))
+                    cache.put(full.id, full.updateTime, item)
+                    result[full.id] = item
+                }
+            } catch (e: IOException) {
+                // Sin internet: se muestran sin imagen las que no estaban guardadas
+                offline = true
             }
         }
         return result

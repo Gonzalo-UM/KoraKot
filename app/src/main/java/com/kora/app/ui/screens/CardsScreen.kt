@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +72,12 @@ fun CardsScreen(
     onCategoryEntered: (String) -> Unit,
     onEdit: (String) -> Unit,
     onAdd: (String?) -> Unit,
+    onCardTap: (Card) -> Unit = { KoraTts.speak(it.title) },
+    favorites: List<String> = emptyList(),
+    onToggleFavorite: (String) -> Unit = {},
+    onOpenCategory: (Category) -> Unit = {},
 ) {
+    val showAll = categoryId == DEFAULT_CATEGORY_ID
     // Subcategoría elegida (null = todas las de la categoría)
     var selectedSub by remember(categoryId, initialSubcategory) { mutableStateOf(initialSubcategory) }
     var subcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
@@ -90,6 +96,9 @@ fun CardsScreen(
             cards = repository.getCards()
             categories = repository.getCategories()
             subcategories = repository.getSubcategories()
+            // Si la subcategoría elegida desapareció (p. ej. "Otras" al borrar su última tarjeta), volver a "Todas"
+            val subs = subcategoriesOf(categoryId, subcategories, cards)
+            if (selectedSub != null && subs.none { it.id == selectedSub }) selectedSub = null
         } catch (e: Exception) {
             error = e.message ?: "No se pudieron cargar las tarjetas"
         }
@@ -97,16 +106,21 @@ fun CardsScreen(
 
     val visibleSubs = subcategoriesOf(categoryId, subcategories, cards)
     val categoryCards = cards
-        ?.filter { (it.categoryId.ifBlank { DEFAULT_CATEGORY_ID }) == categoryId }
+        ?.filter { showAll || (it.categoryId.ifBlank { DEFAULT_CATEGORY_ID }) == categoryId }
         ?.filter { selectedSub == null || it.subcategoryIn(subcategories) == selectedSub }
         .orEmpty()
     val subName = visibleSubs.firstOrNull { it.id == selectedSub }?.name
     val categoryNames = categories.associate { it.id to it.name }
 
+    val allCategories = listOf(Category(DEFAULT_CATEGORY_ID, DEFAULT_CATEGORY_NAME)) + categories
+    val current = allCategories.firstOrNull { it.id == categoryId }
     ScreenScaffold(
-        title = "${categories.firstOrNull { it.id == categoryId }?.shownIcon ?: "📁"} $categoryName",
+        title = "${current?.shownIcon ?: "📁"} ${current?.name ?: categoryName}",
         onMenu = onMenu,
         actions = {
+            IconButton(onClick = { onAdd(selectedSub) }) {
+                Icon(Icons.Filled.Add, contentDescription = "Nueva tarjeta", tint = androidx.compose.ui.graphics.Color.White)
+            }
             IconButton(onClick = {
                 val next = if (layout == "cuadricula") "lista" else "cuadricula"
                 layout = next
@@ -116,23 +130,20 @@ fun CardsScreen(
             }
         },
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        // Categorías arriba (Todo + cada una) para cambiar rápido, y debajo sus subcategorías
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp),
+            modifier = Modifier.padding(top = 10.dp),
         ) {
-            Text(
-                "Tarjetas de ${subName ?: categoryName}",
-                color = Ink,
-                fontFamily = FredokaOne,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
-                modifier = Modifier.weight(1f),
-            )
-            PillButton("Nueva", onClick = { onAdd(selectedSub) }, leadingIcon = Icons.Filled.Add)
+            items(allCategories, key = { "cat-" + it.id }) { category ->
+                CategoryChip("${category.shownIcon} ${category.name}", selected = category.id == categoryId) {
+                    if (category.id != categoryId) onOpenCategory(category)
+                }
+            }
         }
         // Subcategorías de la categoría: se cambia de una a otra sin volver al menú
-        if (visibleSubs.size > 1 || (visibleSubs.size == 1 && visibleSubs[0].id != DEFAULT_SUBCATEGORY_ID)) {
+        if (!showAll && (visibleSubs.size > 1 || (visibleSubs.size == 1 && visibleSubs[0].id != DEFAULT_SUBCATEGORY_ID))) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp),
@@ -162,7 +173,7 @@ fun CardsScreen(
             layout == "cuadricula" -> LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize().padding(top = 8.dp),
-                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 150.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -171,16 +182,18 @@ fun CardsScreen(
                         card = card,
                         categoryName = categoryNames[card.categoryId] ?: DEFAULT_CATEGORY_NAME,
                         settings = settings,
-                        onTap = { KoraTts.speak(card.title) },
+                        onTap = { onCardTap(card) },
                         onEdit = { onEdit(card.id) },
                         onDelete = { cardToDelete = card },
+                        favorite = card.id in favorites,
+                        onToggleFavorite = { onToggleFavorite(card.id) },
                         designOverride = "cuadrado",
                     )
                 }
             }
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(top = 8.dp),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = 150.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(categoryCards, key = { it.id }) { card ->
@@ -188,9 +201,11 @@ fun CardsScreen(
                         card = card,
                         categoryName = categoryNames[card.categoryId] ?: DEFAULT_CATEGORY_NAME,
                         settings = settings,
-                        onTap = { KoraTts.speak(card.title) },
+                        onTap = { onCardTap(card) },
                         onEdit = { onEdit(card.id) },
                         onDelete = { cardToDelete = card },
+                        favorite = card.id in favorites,
+                        onToggleFavorite = { onToggleFavorite(card.id) },
                         squareFill = 0.5f,
                     )
                 }

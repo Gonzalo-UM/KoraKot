@@ -144,7 +144,11 @@ fun MenuDrawer(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { expanded[category.id] = !open }
+                            .clickable {
+                                // "Todo" no tiene subcategorías: abre directo todas las tarjetas
+                                if (editable) expanded[category.id] = !open
+                                else onNavigate("cards/${category.id}?name=${Uri.encode(category.name)}")
+                            }
                             .padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -166,10 +170,10 @@ fun MenuDrawer(
                         if (editable) {
                             DeleteButton("Eliminar categoría ${category.name}") { pendingCategory = category }
                         }
-                        Text("›", color = Ink.copy(alpha = 0.7f), fontSize = 24.sp, modifier = Modifier.padding(start = 4.dp).rotate(arrow))
+                        Text("›", color = Ink.copy(alpha = 0.7f), fontSize = 24.sp, modifier = Modifier.padding(start = 4.dp).rotate(if (editable) arrow else 0f))
                     }
                 }
-                if (open) {
+                if (open && editable) {
                     items(subcategoriesOf(category.id, subcategories, cards), key = { "s-${category.id}-${it.id}" }) { sub ->
                         val subEditable = editable && sub.id != DEFAULT_SUBCATEGORY_ID
                         Row(
@@ -233,7 +237,7 @@ fun MenuDrawer(
         ConfirmDeleteDialog(
             title = "¿Eliminar categoría?",
             message = "¿Estás seguro de que deseas eliminar la categoría \"${category.name}\"?" +
-                (if (count > 0) "\n\nSus $count tarjetas no se borran: pasarán a Default." else ""),
+                (if (count > 0) "\n\nSus $count tarjetas no se borran: seguirán en «Todo»." else ""),
             onConfirm = {
                 pendingCategory = null
                 onDeleteCategory(category)
@@ -246,7 +250,7 @@ fun MenuDrawer(
         ConfirmDeleteDialog(
             title = "¿Eliminar subcategoría?",
             message = "¿Estás seguro de que deseas eliminar la subcategoría \"${sub.name}\" de ${category.name}?" +
-                (if (count > 0) "\n\nSus $count tarjetas no se borran: pasarán a Default dentro de ${category.name}." else ""),
+                (if (count > 0) "\n\nSus $count tarjetas no se borran: quedarán en «Otras» dentro de ${category.name}." else ""),
             onConfirm = {
                 pendingSub = null
                 onDeleteSubcategory(category, sub)
