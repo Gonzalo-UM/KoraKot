@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Reglas de Kora: cada usuario solo lee y escribe sus propias categorías y tarjetas
+// (campo ownerId = su uid). Las plantillas base (ownerId "base", p. ej. Frases) las
+// puede leer cualquier usuario con sesión, pero nadie puede cambiarlas desde la app.
+//
+// OJO: la app web todavía no inicia sesión ni guarda ownerId; con estas reglas deja de
+// poder leer y escribir hasta que se actualice.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsExisting() {
+      return signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function ownsNew() {
+      return signedIn() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function isBase() {
+      return signedIn() && resource.data.ownerId == 'base';
+    }
+
+    match /categories/{id} {
+      allow read: if ownsExisting() || isBase();
+      allow create: if ownsNew();
+      allow update: if ownsExisting() && ownsNew();
+      allow delete: if ownsExisting();
+    }
+
+    match /cards/{id} {
+      allow read: if ownsExisting() || isBase();
+      allow create: if ownsNew();
+      allow update: if ownsExisting() && ownsNew();
+      allow delete: if ownsExisting();
+    }
+  }
+}

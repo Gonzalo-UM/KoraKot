@@ -14,7 +14,8 @@ import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-const val MAX_DIMENSION = 700
+// 600 px alcanza para las tarjetas y mantiene cada foto en ~100 KB (se guarda dentro del documento)
+const val MAX_DIMENSION = 600
 
 /** Crea un archivo temporal en caché y devuelve el Uri para sacar una foto con la cámara. */
 fun createCameraUri(context: Context): Uri {
@@ -100,11 +101,11 @@ fun uriToDataUrl(context: Context, uri: Uri): String? {
     val scaled = Bitmap.createScaledBitmap(original, width, height, true)
     if (scaled !== original) original.recycle()
 
-    for (quality in intArrayOf(70, 50, 35, 25)) {
+    for (quality in intArrayOf(72, 60, 48, 36, 25)) {
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
         val bytes = out.toByteArray()
-        if (bytes.size <= 900_000) {
+        if (bytes.size <= 180_000) {
             scaled.recycle()
             return "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
         }

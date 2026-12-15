@@ -37,6 +37,7 @@ import com.kora.app.data.FirestoreApi
 import com.kora.app.data.FirestoreConfigLoader
 import com.kora.app.data.SettingsStore
 import com.kora.app.data.AuthManager
+import com.kora.app.data.CardMediaCache
 import com.kora.app.data.UserSession
 import com.kora.app.ui.screens.LoginScreen
 import androidx.compose.runtime.key
@@ -60,8 +61,9 @@ import kotlinx.coroutines.launch
 fun KoraApp() {
     val context = LocalContext.current.applicationContext
     val config = remember { FirestoreConfigLoader.load(context) }
-    val api = remember { FirestoreApi(config) }
     val auth = remember { AuthManager(context, config) }
+    // Cada petición a Firestore lleva el token del usuario (para las reglas de seguridad)
+    val api = remember { FirestoreApi(config) { auth.idToken() } }
     var session by remember { mutableStateOf(auth.currentSession()) }
 
     val current = session
@@ -69,12 +71,7 @@ fun KoraApp() {
         LoginScreen(
             auth = auth,
             googleWebClientId = config.googleWebClientId,
-            onSignedIn = { signed ->
-                // El primer usuario se queda con las tarjetas y ajustes de antes del login
-                val claimed = runCatching { AppRepository(api, signed.uid).claimUnowned() }.getOrDefault(0)
-                if (claimed > 0) SettingsStore(context, signed.uid, signed.name).adoptLegacy()
-                session = signed
-            },
+            onSignedIn = { signed -> session = signed },
         )
     } else {
         // key: al cambiar de usuario se descarta todo el estado del anterior
@@ -94,7 +91,7 @@ fun KoraApp() {
 @Composable
 private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> Unit) {
     val context = LocalContext.current.applicationContext
-    val repository = remember { AppRepository(api, session.uid) }
+    val repository = remember { AppRepository(api, session.uid, CardMediaCache(context)) }
     val settingsStore = remember { SettingsStore(context, session.uid, session.name) }
     var settings by remember {
         mutableStateOf(settingsStore.load().also { KoraThemes.current = KoraThemes.byKey(it.theme) })

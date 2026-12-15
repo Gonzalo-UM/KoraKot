@@ -31,6 +31,7 @@ class AuthManager(context: Context, private val config: FirestoreConfig) {
     private val prefs = context.getSharedPreferences("kora-auth", Context.MODE_PRIVATE)
     private val client = OkHttpClient()
     private val jsonType = "application/json".toMediaType()
+    private val formType = "application/x-www-form-urlencoded".toMediaType()
     private val base = "https://identitytoolkit.googleapis.com/v1/accounts"
 
     /** Sesión guardada, o null si nadie ha iniciado sesión. */
@@ -85,6 +86,36 @@ class AuthManager(context: Context, private val config: FirestoreConfig) {
         post("sendOobCode", JSONObject().put("requestType", "PASSWORD_RESET").put("email", email.trim()))
     }
 
+    /**
+     * ID token vigente para enviar a Firestore (dura 1 hora). Si venció, lo renueva con el
+     * refresh token. Devuelve null si no hay sesión o no se pudo renovar.
+     */
+    suspend fun idToken(): String? {
+        val token = prefs.getString("idToken", null)
+        val expiresAt = prefs.getLong("idTokenExpiresAt", 0L)
+        if (token != null && System.currentTimeMillis() < expiresAt - 60_000) return token
+        val refresh = prefs.getString("refreshToken", null)?.takeIf { it.isNotBlank() } ?: return null
+        return withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("https://securetoken.googleapis.com/v1/token?key=${config.apiKey}")
+                .post("grant_type=refresh_token&refresh_token=$refresh".toRequestBody(formType))
+                .build()
+            runCatching {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val json = JSONObject(response.body?.string().orEmpty())
+                    val fresh = json.getString("id_token")
+                    prefs.edit()
+                        .putString("idToken", fresh)
+                        .putLong("idTokenExpiresAt", System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000)
+                        .putString("refreshToken", json.optString("refresh_token", refresh))
+                        .apply()
+                    fresh
+                }
+            }.getOrNull()
+        }
+    }
+
     fun signOut() {
         prefs.edit().clear().apply()
     }
@@ -101,6 +132,8 @@ class AuthManager(context: Context, private val config: FirestoreConfig) {
             .putString("email", session.email)
             .putString("name", session.name)
             .putString("refreshToken", result.optString("refreshToken"))
+            .putString("idToken", result.optString("idToken"))
+            .putLong("idTokenExpiresAt", System.currentTimeMillis() + result.optString("expiresIn", "3600").toLong() * 1000)
             .apply()
         return session
     }

@@ -1,5 +1,7 @@
 package com.kora.app.data
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -8,17 +10,47 @@ import java.util.TimeZone
 
 /**
  * Datos del usuario con sesión iniciada: cada categoría y tarjeta lleva el campo
- * "ownerId" con su uid, y solo se leen las propias.
+ * "ownerId" con su uid. Las lecturas son consultas filtradas por ese campo, así
+ * Firestore solo entrega (y cobra) lo del usuario.
+ *
+ * Las tarjetas se leen sin la imagen ni el audio; esos campos pesados se guardan en
+ * [media] y solo se descargan cuando la tarjeta cambió.
  */
-class AppRepository(private val api: FirestoreApi, private val ownerId: String) {
+class AppRepository(
+    private val api: FirestoreApi,
+    private val ownerId: String,
+    private val media: CardMediaCache? = null,
+) {
 
-    private suspend fun mine(collection: String): List<Pair<String, JSONObject>> =
-        api.listDocuments(collection).filter { str(it.second, "ownerId") == ownerId }
+    // Memoria breve: el menú pide categorías, subcategorías y tarjetas a la vez; así se
+    // consultan una sola vez. Cualquier escritura la invalida.
+    private val memo = mutableMapOf<String, Pair<Long, List<FirestoreDoc>>>()
+    private val memoLock = Mutex()
 
-    /**
-     * Las categorías y tarjetas creadas antes del login no tienen dueño: se las queda
-     * el primer usuario que inicia sesión. Devuelve cuántas se asignaron.
-     */
+    private suspend fun mine(collection: String, select: List<String>? = null): List<FirestoreDoc> =
+        memoLock.withLock {
+            val key = collection + (select?.joinToString(",") ?: "")
+            memo[key]?.let { (time, docs) -> if (System.currentTimeMillis() - time < MEMO_MS) return@withLock docs }
+            val docs = api.query(collection, "ownerId", ownerId, select)
+            memo[key] = System.currentTimeMillis() to docs
+            docs
+        }
+
+    private suspend fun create(collection: String, fields: JSONObject): String {
+        memo.clear()
+        return api.createDocument(collection, fields)
+    }
+
+    private suspend fun update(collection: String, id: String, fields: JSONObject, paths: List<String>) {
+        memo.clear()
+        api.updateDocument(api.documentName(collection, id), fields, paths)
+    }
+
+    private suspend fun delete(collection: String, id: String) {
+        memo.clear()
+        api.deleteDocument(api.documentName(collection, id))
+    }
+
     /**
      * Copia al usuario las categorías base (ownerId = "base", p. ej. Frases) que aún no tiene,
      * con sus tarjetas. Cada copia guarda "baseId" con el id de la plantilla.
@@ -26,50 +58,37 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
      * Devuelve los ids de plantilla que el usuario ya tiene.
      */
     suspend fun seedBase(skip: Set<String>): Set<String> {
-        val allCategories = api.listDocuments("categories")
-        val baseCategories = allCategories.filter { str(it.second, "ownerId") == BASE_OWNER }
+        val baseCategories = api.query("categories", "ownerId", BASE_OWNER)
         if (baseCategories.isEmpty()) return emptySet()
-        val have = allCategories.filter { str(it.second, "ownerId") == ownerId }.map { str(it.second, "baseId") }.toSet()
-        val satisfied = baseCategories.map { it.first.substringAfterLast("/") }.filter { it in have }.toMutableSet()
-        val todo = baseCategories.filter { (name, _) -> name.substringAfterLast("/").let { it !in have && it !in skip } }
+        val have = mine("categories").map { str(it.fields, "baseId") }.toSet()
+        val satisfied = baseCategories.map { it.id }.filter { it in have }.toMutableSet()
+        val todo = baseCategories.filter { it.id !in have && it.id !in skip }
         if (todo.isEmpty()) return satisfied
-        val baseCards = api.listDocuments("cards").filter { str(it.second, "ownerId") == BASE_OWNER }
-        for ((name, fields) in todo) {
-            val baseId = name.substringAfterLast("/")
-            val category = JSONObject(fields.toString())
+        val baseCards = api.query("cards", "ownerId", BASE_OWNER)
+        for (template in todo) {
+            val category = JSONObject(template.fields.toString())
                 .put("ownerId", stringField(ownerId))
-                .put("baseId", stringField(baseId))
-            val newId = api.createDocument("categories", category)
-            baseCards.filter { str(it.second, "categoryId") == baseId }.forEach { (_, cardFields) ->
-                val card = JSONObject(cardFields.toString())
-                    .put("ownerId", stringField(ownerId))
-                    .put("categoryId", stringField(newId))
-                api.createDocument("cards", card)
+                .put("baseId", stringField(template.id))
+            val newId = create("categories", category)
+            baseCards.filter { str(it.fields, "categoryId") == template.id }.forEach { card ->
+                create(
+                    "cards",
+                    JSONObject(card.fields.toString())
+                        .put("ownerId", stringField(ownerId))
+                        .put("categoryId", stringField(newId)),
+                )
             }
-            satisfied += baseId
+            satisfied += template.id
         }
         return satisfied
     }
 
-    suspend fun claimUnowned(): Int {
-        var count = 0
-        for (collection in listOf("categories", "cards")) {
-            api.listDocuments(collection)
-                .filter { str(it.second, "ownerId").isBlank() }
-                .forEach { (name, _) ->
-                    api.updateDocument(name, JSONObject().put("ownerId", stringField(ownerId)), listOf("ownerId"))
-                    count++
-                }
-        }
-        return count
-    }
-
     suspend fun getCategories(): List<Category> =
-        mine("categories").map { (name, fields) ->
+        mine("categories").map { doc ->
             Category(
-                id = name.substringAfterLast("/"),
-                name = str(fields, "name"),
-                icon = str(fields, "icon"),
+                id = doc.id,
+                name = str(doc.fields, "name"),
+                icon = str(doc.fields, "icon"),
             )
         }.sortedBy { it.name.lowercase(Locale.getDefault()) }
 
@@ -79,12 +98,12 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
             .put("createdAt", timestampField(nowIso()))
             .put("ownerId", stringField(ownerId))
         if (icon.isNotBlank()) fields.put("icon", stringField(icon))
-        val id = api.createDocument("categories", fields)
+        val id = create("categories", fields)
         return Category(id = id, name = categoryName.trim(), icon = icon)
     }
 
     suspend fun setCategoryIcon(categoryId: String, icon: String) {
-        api.updateDocument(api.documentName("categories", categoryId), JSONObject().put("icon", stringField(icon)), listOf("icon"))
+        update("categories", categoryId, JSONObject().put("icon", stringField(icon)), listOf("icon"))
     }
 
     /**
@@ -92,9 +111,7 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
      * ([{"id":..,"name":..,"icon":..}]). Así no hace falta otra colección y la app web no se ve afectada.
      */
     suspend fun getSubcategories(): List<Subcategory> =
-        mine("categories").flatMap { (name, fields) ->
-            parseSubcategories(name.substringAfterLast("/"), str(fields, "subcategories"))
-        }
+        mine("categories").flatMap { doc -> parseSubcategories(doc.id, str(doc.fields, "subcategories")) }
 
     suspend fun createSubcategory(categoryId: String, subcategoryName: String, icon: String = ""): Subcategory {
         val current = subcategoriesStored(categoryId)
@@ -120,7 +137,7 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
             .forEach { card ->
                 updateCard(card.id, mapOf("categoryId" to DEFAULT_CATEGORY_ID, "subcategoryId" to DEFAULT_SUBCATEGORY_ID))
             }
-        api.deleteDocument(api.documentName("categories", categoryId))
+        delete("categories", categoryId)
     }
 
     /**
@@ -137,8 +154,8 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
 
     private suspend fun subcategoriesStored(categoryId: String): List<Subcategory> =
         mine("categories")
-            .firstOrNull { it.first.substringAfterLast("/") == categoryId }
-            ?.let { parseSubcategories(categoryId, str(it.second, "subcategories")) }
+            .firstOrNull { it.id == categoryId }
+            ?.let { parseSubcategories(categoryId, str(it.fields, "subcategories")) }
             ?: throw IllegalStateException("La categoría no existe")
 
     private suspend fun saveSubcategories(categoryId: String, subcategories: List<Subcategory>) {
@@ -148,11 +165,7 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
             if (sub.icon.isNotBlank()) item.put("icon", sub.icon)
             json.put(item)
         }
-        api.updateDocument(
-            api.documentName("categories", categoryId),
-            JSONObject().put("subcategories", stringField(json.toString())),
-            listOf("subcategories"),
-        )
+        update("categories", categoryId, JSONObject().put("subcategories", stringField(json.toString())), listOf("subcategories"))
     }
 
     private fun parseSubcategories(categoryId: String, raw: String): List<Subcategory> = runCatching {
@@ -168,13 +181,18 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
         }
     }.getOrDefault(emptyList())
 
-    suspend fun getCards(): List<Card> =
-        mine("cards").map { (name, fields) ->
+    suspend fun getCards(): List<Card> {
+        // Sin imagen ni audio (los campos pesados) si hay caché; con caché se completan aparte
+        val docs = mine("cards", if (media != null) LIGHT_CARD_FIELDS else null)
+        val heavy = loadMedia(docs)
+        return docs.map { doc ->
+            val fields = doc.fields
+            val extra = heavy[doc.id]
             Card(
-                id = name.substringAfterLast("/"),
+                id = doc.id,
                 title = str(fields, "title"),
                 description = str(fields, "description"),
-                image = str(fields, "image"),
+                image = extra?.image ?: str(fields, "image"),
                 categoryId = str(fields, "categoryId").ifBlank { DEFAULT_CATEGORY_ID },
                 subcategoryId = nullableStr(fields, "subcategoryId"),
                 color = nullableStr(fields, "color"),
@@ -183,10 +201,27 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
                 design = nullableStr(fields, "design"),
                 frame = nullableStr(fields, "frame"),
                 voiceName = nullableStr(fields, "voiceName"),
-                audioUrl = nullableStr(fields, "audioUrl"),
+                audioUrl = (extra?.audioUrl ?: str(fields, "audioUrl")).ifBlank { null },
                 createdAt = nullableStr(fields, "createdAt"),
             )
         }.sortedByDescending { it.createdAt ?: "" }
+    }
+
+    /** Imagen y audio de cada tarjeta: de la caché si no cambió, si no se descargan juntos. */
+    private suspend fun loadMedia(docs: List<FirestoreDoc>): Map<String, CardMediaCache.Media> {
+        val cache = media ?: return emptyMap()
+        val result = mutableMapOf<String, CardMediaCache.Media>()
+        val missing = mutableListOf<FirestoreDoc>()
+        docs.forEach { doc -> cache.get(doc.id, doc.updateTime)?.let { result[doc.id] = it } ?: missing.add(doc) }
+        if (missing.isNotEmpty()) {
+            api.batchGet(missing.map { it.name }, listOf("image", "audioUrl")).forEach { full ->
+                val item = CardMediaCache.Media(str(full.fields, "image"), str(full.fields, "audioUrl"))
+                cache.put(full.id, full.updateTime, item)
+                result[full.id] = item
+            }
+        }
+        return result
+    }
 
     suspend fun createCard(card: Card, settings: AppSettings): Card {
         val fields = JSONObject()
@@ -206,23 +241,29 @@ class AppRepository(private val api: FirestoreApi, private val ownerId: String) 
             .put("frame", stringField(card.frame ?: settings.cardFrame))
             .put("voiceName", stringField(settings.voiceName))
 
-        val id = api.createDocument("cards", fields)
+        val id = create("cards", fields)
         return card.copy(id = id)
     }
 
     suspend fun updateCard(cardId: String, changes: Map<String, String>) {
         val fields = JSONObject()
         changes.forEach { (key, value) -> fields.put(key, stringField(value)) }
-        api.updateDocument(api.documentName("cards", cardId), fields, changes.keys.toList())
+        update("cards", cardId, fields, changes.keys.toList())
     }
 
     suspend fun deleteCard(cardId: String) {
-        api.deleteDocument(api.documentName("cards", cardId))
+        delete("cards", cardId)
+        media?.remove(cardId)
     }
 
     private companion object {
         /** Dueño de las plantillas que recibe cada usuario nuevo. */
         const val BASE_OWNER = "base"
+        const val MEMO_MS = 3_000L
+        val LIGHT_CARD_FIELDS = listOf(
+            "title", "description", "categoryId", "subcategoryId", "color", "background",
+            "fontFamily", "design", "frame", "voiceName", "createdAt", "ownerId",
+        )
     }
 
     private fun nowIso(): String {

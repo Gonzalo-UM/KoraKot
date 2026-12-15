@@ -7,32 +7,12 @@ import android.content.Context
  * Cada usuario tiene los suyos (`kora-settings-<uid>`); [defaultName] es el nombre
  * que se muestra si aún no eligió uno.
  */
-class SettingsStore(private val context: Context, uid: String? = null, private val defaultName: String = "") {
+class SettingsStore(context: Context, uid: String? = null, private val defaultName: String = "") {
 
     private val prefs = context.getSharedPreferences(
         if (uid == null) LEGACY else "$LEGACY-$uid",
         Context.MODE_PRIVATE,
     )
-
-    /**
-     * Copia los ajustes de antes del login (los del dispositivo) si este usuario aún no tiene.
-     * Se usa con el primer usuario, el que se queda con las tarjetas existentes.
-     */
-    fun adoptLegacy() {
-        if (prefs.all.isNotEmpty()) return
-        val legacy = context.getSharedPreferences(LEGACY, Context.MODE_PRIVATE).all
-        val editor = prefs.edit()
-        legacy.forEach { (key, value) ->
-            when (value) {
-                is String -> editor.putString(key, value)
-                is Int -> editor.putInt(key, value)
-                is Boolean -> editor.putBoolean(key, value)
-                is Long -> editor.putLong(key, value)
-                is Float -> editor.putFloat(key, value)
-            }
-        }
-        editor.apply()
-    }
 
     private val nameFallback get() = defaultName.ifBlank { AppSettings().userName }
 
