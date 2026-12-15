@@ -1,5 +1,6 @@
 package com.kora.app.ui.components
 
+import com.kora.app.ui.theme.KoraThemes
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -29,6 +30,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -106,13 +118,78 @@ val FONT_LABELS = linkedMapOf(
     "mono" to "Máquina",
 )
 
+/**
+ * Fondos del card en estilo bosque (Figma 51:7 a 51:10). Son capas transparentes que se dibujan
+ * suaves sobre el color del card. Los patrones antiguos (brillo, lunares, rayas, cuadros, nubes)
+ * siguen funcionando para las tarjetas que ya los usan.
+ */
 val BACKGROUND_LABELS = linkedMapOf(
     "ninguno" to "Sin fondo",
-    "brillo" to "Brillo",
-    "lunares" to "Lunares",
-    "rayas" to "Rayas",
-    "cuadros" to "Cuadros",
-    "nubes" to "Nubes",
+    "hojas" to "Hojitas",
+    "bosque" to "Bosque",
+    "noche" to "Noche",
+    "suelo" to "Suelo",
+    "burbujas" to "Burbujas",
+    "arena" to "Arena",
+    "estrellas" to "Estrellas",
+    "dunas" to "Dunas",
+    "tropical" to "Tropical",
+    "selva" to "Selva",
+)
+
+/** Fondos que ofrece el tema en uso (más "Sin fondo"). */
+fun themeBackgroundLabels() = BACKGROUND_LABELS.entries.filter { it.key == "ninguno" || it.key in KoraThemes.current.backgrounds }
+
+/** Bordes que ofrece el tema en uso (más "Sin borde"). */
+fun themeFrameLabels() = FRAME_LABELS.entries.filter { it.key == "ninguno" || it.key in KoraThemes.current.frames }
+
+private val FOREST_BACKGROUNDS = mapOf(
+    "hojas" to R.drawable.fondo_card_hojas,
+    "bosque" to R.drawable.fondo_card_bosque,
+    "noche" to R.drawable.fondo_card_noche,
+    "suelo" to R.drawable.fondo_card_suelo,
+    "burbujas" to R.drawable.fondo_card_burbujas,
+    "arena" to R.drawable.fondo_card_arena,
+    "estrellas" to R.drawable.fondo_card_estrellas,
+    "dunas" to R.drawable.fondo_card_dunas,
+    "tropical" to R.drawable.fondo_card_tropical,
+    "selva" to R.drawable.fondo_card_selva,
+)
+
+/** Borde decorado: marco completo alrededor del card (se dibuja en 9 partes, ver FrameOverlay). */
+data class CardFrame(
+    val border: Color,
+    val image: Int,
+)
+
+/** Marcos completos con cosas del bosque (Figma 52:2 a 52:6). */
+val FRAME_LABELS = linkedMapOf(
+    "ninguno" to "Sin borde",
+    "ramitas" to "Ramitas",
+    "hongos" to "Hongos",
+    "helechos" to "Helechos",
+    "bellotas" to "Bellotas",
+    "noche" to "Noche",
+    "conchas" to "Conchas",
+    "olas" to "Olas",
+    "cactus" to "Cactus",
+    "dunas" to "Dunas",
+    "lianas" to "Lianas",
+    "tropical" to "Tropical",
+)
+
+val CARD_FRAMES = mapOf(
+    "ramitas" to CardFrame(Color(0xFF7FA36B), R.drawable.marco_ramitas),
+    "hongos" to CardFrame(Color(0xFF7E9A45), R.drawable.marco_hongos),
+    "helechos" to CardFrame(Color(0xFF6FA46F), R.drawable.marco_helechos),
+    "bellotas" to CardFrame(Color(0xFFC99A5B), R.drawable.marco_bellotas),
+    "noche" to CardFrame(Color(0xFFB9A3F0), R.drawable.marco_noche),
+    "conchas" to CardFrame(Color(0xFFE9A07A), R.drawable.marco_conchas),
+    "olas" to CardFrame(Color(0xFF3FC1C9), R.drawable.marco_olas),
+    "cactus" to CardFrame(Color(0xFF6FA35A), R.drawable.marco_cactus),
+    "dunas" to CardFrame(Color(0xFF3B3A7A), R.drawable.marco_dunas),
+    "lianas" to CardFrame(Color(0xFF4E9A3E), R.drawable.marco_lianas),
+    "tropical" to CardFrame(Color(0xFF2F8F4E), R.drawable.marco_tropical),
 )
 
 fun parseColor(hex: String?): Color? = try {
@@ -161,7 +238,10 @@ fun KoraCard(
     showActions: Boolean = true,
 ) {
     val design = designOverride ?: card.design ?: settings.cardDesign
-    val backgroundKey = card.background ?: settings.cardBackground
+    // Las claves del otro tema se traducen a su equivalente del tema en uso
+    val theme = KoraThemes.current
+    val backgroundKey = theme.background(card.background ?: settings.cardBackground)
+    val frame = CARD_FRAMES[theme.frame(card.frame ?: settings.cardFrame)]
     val bgColor = cardBackgroundColor(card, settings)
     val dark = isDarkColor(bgColor)
     val titleColor = if (dark) Color.White else CardInk
@@ -184,7 +264,7 @@ fun KoraCard(
                 .padding(bottom = 6.dp)
                 .clip(RoundedCornerShape(28.dp))
                 .background(bgColor)
-                .border(4.dp, Color.White, RoundedCornerShape(28.dp))
+                .border(if (frame != null) 5.dp else 4.dp, frame?.border ?: Color.White, RoundedCornerShape(28.dp))
                 .clickable(onClick = onTap),
         ) {
             if (backgroundKey.startsWith("data:") || backgroundKey.startsWith("http")) {
@@ -193,12 +273,156 @@ fun KoraCard(
                 PatternOverlay(backgroundKey, modifier = Modifier.matchParentSize())
             }
 
-            when (design) {
-                "vertical" -> VerticalCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
-                "compacto" -> CompactCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
-                "destacado" -> FeaturedCard(card, onEdit, onDelete, showActions)
-                "cuadrado" -> SquareCard(card, titleColor, font, onEdit, onDelete, showActions)
-                else -> ClassicCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
+            // Con marco, el contenido se mete hacia adentro para que las hojas no tapen el nombre
+            Box(Modifier.padding(if (frame != null) 10.dp else 0.dp)) {
+                when (design) {
+                    "vertical" -> VerticalCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
+                    "compacto" -> CompactCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
+                    "destacado" -> FeaturedCard(card, onEdit, onDelete, showActions)
+                    "cuadrado" -> SquareCard(card, titleColor, font, onEdit, onDelete, showActions)
+                    else -> ClassicCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
+                }
+            }
+        }
+        if (frame != null) {
+            // El marco va por encima del card (fuera del recorte); más fino y corrido hacia afuera
+            FrameOverlay(frame, Modifier.matchParentSize().padding(bottom = 6.dp), corner = 30.dp, outset = 6.dp)
+        }
+    }
+}
+
+/**
+ * Dibuja el marco en 9 partes: las esquinas a tamaño fijo y los lados repetidos en espejo (o
+ * recortados) a la misma escala, para que las hojas no se estiren en cards de cualquier forma.
+ */
+@Composable
+fun FrameOverlay(frame: CardFrame, modifier: Modifier = Modifier, corner: Dp = 38.dp, outset: Dp = 0.dp) {
+    val image = ImageBitmap.imageResource(frame.image)
+    Canvas(modifier) {
+        val o = outset.toPx()
+        val left = -o
+        val top = -o
+        val w = size.width + 2 * o
+        val h = size.height + 2 * o
+        val srcW = image.width
+        val srcH = image.height
+        val c = (minOf(srcW, srcH) * 0.2f).toInt() // esquina en la imagen fuente
+        val dc = minOf(corner.toPx(), w / 2f, h / 2f) // esquina en pantalla
+        val scale = dc / c
+
+        fun piece(sx: Int, sy: Int, sw: Int, sh: Int, dx: Float, dy: Float, dw: Float, dh: Float, flipX: Boolean = false, flipY: Boolean = false) {
+            if (sw <= 0 || sh <= 0 || dw <= 0.5f || dh <= 0.5f) return
+            withTransform({
+                scale(if (flipX) -1f else 1f, if (flipY) -1f else 1f, pivot = Offset(dx + dw / 2f, dy + dh / 2f))
+            }) {
+                drawImage(
+                    image,
+                    srcOffset = IntOffset(sx, sy),
+                    srcSize = IntSize(sw, sh),
+                    dstOffset = IntOffset(dx.roundToInt(), dy.roundToInt()),
+                    dstSize = IntSize(dw.roundToInt().coerceAtLeast(1), dh.roundToInt().coerceAtLeast(1)),
+                )
+            }
+        }
+
+        // Lado horizontal o vertical: se repite en espejo a la escala de las esquinas
+        fun edge(horizontal: Boolean, fixedSrc: Int, dFixed: Float) {
+            val srcLen = if (horizontal) srcW - 2 * c else srcH - 2 * c
+            val tileLen = srcLen * scale
+            val start = if (horizontal) left + dc else top + dc
+            val total = (if (horizontal) w else h) - 2 * dc
+            var pos = 0f
+            var i = 0
+            while (pos < total - 0.5f) {
+                val len = minOf(tileLen, total - pos)
+                val srcPart = (len / scale).toInt().coerceAtMost(srcLen)
+                val flip = i % 2 == 1
+                // En los tramos en espejo se toma el final del lado para que la unión sea continua
+                val srcStart = c + if (flip) srcLen - srcPart else 0
+                if (horizontal) {
+                    piece(srcStart, fixedSrc, srcPart, c, start + pos, dFixed, len, dc, flipX = flip)
+                } else {
+                    piece(fixedSrc, srcStart, c, srcPart, dFixed, start + pos, dc, len, flipY = flip)
+                }
+                pos += len
+                i++
+            }
+        }
+
+        // Esquinas
+        piece(0, 0, c, c, left, top, dc, dc)
+        piece(srcW - c, 0, c, c, left + w - dc, top, dc, dc)
+        piece(0, srcH - c, c, c, left, top + h - dc, dc, dc)
+        piece(srcW - c, srcH - c, c, c, left + w - dc, top + h - dc, dc, dc)
+        // Lados
+        edge(horizontal = true, fixedSrc = 0, dFixed = top)
+        edge(horizontal = true, fixedSrc = srcH - c, dFixed = top + h - dc)
+        edge(horizontal = false, fixedSrc = 0, dFixed = left)
+        edge(horizontal = false, fixedSrc = srcW - c, dFixed = left + w - dc)
+    }
+}
+
+/** Miniaturas para elegir el borde (Parámetros y editar tarjeta). */
+@Composable
+fun FrameSwatches(selected: String, labelColor: Color, onSelect: (String) -> Unit) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(top = 4.dp, start = 2.dp, end = 2.dp),
+    ) {
+        items(themeFrameLabels(), key = { it.key }) { entry ->
+            val frame = CARD_FRAMES[entry.key]
+            val isSelected = selected == entry.key
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(70.dp, 50.dp).clickable { onSelect(entry.key) }) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .border(
+                                width = if (isSelected) 3.dp else 2.dp,
+                                color = if (isSelected) Grape else frame?.border ?: Color.White.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(14.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (frame == null) Text("—", color = CardBody, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (frame != null) FrameOverlay(frame, Modifier.matchParentSize(), corner = 16.dp, outset = 1.dp)
+                }
+                Text(entry.value, color = labelColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** Miniaturas para elegir el fondo del card (sin imagen propia). */
+@Composable
+fun BackgroundSwatches(selected: String, labelColor: Color, onSelect: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(themeBackgroundLabels(), key = { it.key }) { entry ->
+            val isSelected = selected == entry.key
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    Modifier
+                        .size(66.dp, 46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .border(
+                            width = if (isSelected) 3.dp else 2.dp,
+                            color = if (isSelected) Grape else Color.White.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .clickable { onSelect(entry.key) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (entry.key == "ninguno") {
+                        Text("—", color = CardBody, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    } else {
+                        PatternOverlay(entry.key, Modifier.matchParentSize())
+                    }
+                }
+                Text(entry.value, color = labelColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -271,12 +495,15 @@ private fun CompactCard(
     onDelete: () -> Unit,
     showActions: Boolean,
 ) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Text(card.title, color = titleColor, fontFamily = font, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(card.description, color = bodyColor, fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(8.dp))
         SpeakerDot(34.dp)
         if (showActions) {
             CardIconButton(Icons.Filled.Edit, "Editar", onEdit, size = 32.dp)
@@ -307,10 +534,10 @@ private fun FeaturedCard(
         Spacer(Modifier.weight(1f))
         Row(
             Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.9f)).padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CardImage(card, 40.dp, shape = CircleShape)
-            Spacer(Modifier.width(8.dp))
             Text(card.description, color = CardBody, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             SpeakerDot(36.dp)
             if (showActions) {
@@ -346,18 +573,18 @@ private fun SquareCard(
                     ),
                 ),
             )
-            OutlinedIcon(
-                painter = painterResource(R.drawable.ic_volume_up),
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 9.dp).size(26.dp),
-            )
+            // Una sola fila: el parlante a la izquierda y las acciones a la derecha, sin encimarse
             Row(
-                Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 8.dp, end = 2.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                OutlinedIcon(painter = painterResource(R.drawable.ic_volume_up), modifier = Modifier.size(24.dp))
                 if (showActions) {
-                    PlainIconButton(Icons.Filled.Edit, "Editar", onEdit)
-                    PlainIconButton(Icons.Filled.Delete, "Eliminar", onDelete)
+                    Row {
+                        PlainIconButton(Icons.Filled.Edit, "Editar", onEdit)
+                        PlainIconButton(Icons.Filled.Delete, "Eliminar", onDelete)
+                    }
                 }
             }
         }
@@ -463,8 +690,8 @@ fun SpeakerDot(size: Dp = 40.dp) {
 /** Icono suelto sobre la foto: sin círculo de fondo, con contorno para que se lea. */
 @Composable
 private fun PlainIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
-        OutlinedIcon(icon = icon, contentDescription = contentDescription, modifier = Modifier.size(21.dp))
+    IconButton(onClick = onClick, modifier = Modifier.size(32.dp)) {
+        OutlinedIcon(icon = icon, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -493,6 +720,18 @@ fun CardIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, conten
 
 @Composable
 fun PatternOverlay(kind: String, modifier: Modifier = Modifier) {
+    val forest = FOREST_BACKGROUNDS[kind]
+    if (forest != null) {
+        Image(
+            painter = painterResource(forest),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = if (kind == "bosque") Alignment.BottomCenter else Alignment.Center,
+            alpha = 0.55f,
+            modifier = modifier,
+        )
+        return
+    }
     when (kind) {
         "brillo" -> Box(modifier.background(Brush.linearGradient(listOf(Grape.copy(alpha = 0.28f), Color.Transparent))))
         "lunares", "rayas", "cuadros", "nubes" -> Canvas(modifier) {

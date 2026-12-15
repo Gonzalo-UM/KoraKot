@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arte completo del ícono (108dp); el centro de 72dp es lo que muestra el launcher -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_arte"
+    android:filter="true" />

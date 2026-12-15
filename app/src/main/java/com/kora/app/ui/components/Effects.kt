@@ -1,5 +1,7 @@
 package com.kora.app.ui.components
 
+import com.kora.app.ui.theme.KoraThemes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -52,14 +54,18 @@ fun PillButton(
 }
 
 /** Botón "de juguete" con sombra dura debajo, como los de la app web. */
+/**
+ * Botón en estilo sticker del bosque: color plano, contorno crema como los animales y una
+ * sombra dura debajo. Por defecto es verde musgo; [forestWood] da la versión de madera.
+ */
 @Composable
 fun ToyButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = Color(0xFFFF8A3D),
-    shadowColor: Color = Color(0xFFC2410C),
-    contentColor: Color = Color.White,
+    containerColor: Color = KoraThemes.current.primaryButton,
+    shadowColor: Color = KoraThemes.current.primaryShadow,
+    contentColor: Color = Color(0xFFF4F0E6),
     fontFamily: FontFamily = FredokaOne,
 ) {
     Box(modifier) {
@@ -73,11 +79,17 @@ fun ToyButton(
             Button(
                 onClick = onClick,
                 shape = RoundedCornerShape(50),
+                border = BorderStroke(3.dp, Color(0xFFF4F0E6)),
                 colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor),
+                contentPadding = PaddingValues(vertical = 11.dp, horizontal = 24.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text, fontFamily = fontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text, fontFamily = fontFamily, fontWeight = FontWeight.Bold, fontSize = 19.sp, letterSpacing = 0.5.sp)
             }
         }
     }
 }
+
+/** Colores del botón secundario del tema (madera en el bosque, coral en el océano). */
+val WoodButton: Color get() = KoraThemes.current.secondaryButton
+val WoodButtonShadow: Color get() = KoraThemes.current.secondaryShadow

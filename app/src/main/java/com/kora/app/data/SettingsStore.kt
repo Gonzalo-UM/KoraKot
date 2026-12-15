@@ -15,6 +15,9 @@ class SettingsStore(context: Context) {
             ?: AppSettings().cardBackground,
         fontFamily = prefs.getString("fontFamily", AppSettings().fontFamily) ?: AppSettings().fontFamily,
         cardDesign = prefs.getString("cardDesign", AppSettings().cardDesign) ?: AppSettings().cardDesign,
+        cardFrame = prefs.getString("cardFrame", AppSettings().cardFrame) ?: AppSettings().cardFrame,
+        appScene = prefs.getInt("appScene", AppSettings().appScene),
+        theme = prefs.getString("theme", AppSettings().theme) ?: AppSettings().theme,
         voiceName = prefs.getString("voiceName", AppSettings().voiceName) ?: AppSettings().voiceName,
         lastCategoryId = prefs.getString("lastCategoryId", AppSettings().lastCategoryId)
             ?: AppSettings().lastCategoryId,
@@ -29,6 +32,9 @@ class SettingsStore(context: Context) {
             .putString("cardBackground", settings.cardBackground)
             .putString("fontFamily", settings.fontFamily)
             .putString("cardDesign", settings.cardDesign)
+            .putString("cardFrame", settings.cardFrame)
+            .putInt("appScene", settings.appScene)
+            .putString("theme", settings.theme)
             .putString("voiceName", settings.voiceName)
             .putString("lastCategoryId", settings.lastCategoryId)
             .putBoolean("animationsEnabled", settings.animationsEnabled)

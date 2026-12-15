@@ -1,8 +1,17 @@
 package com.kora.app.ui.screens
 
+import com.kora.app.ui.theme.KoraThemes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.kora.app.ui.components.FOREST_SCENES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,10 +68,11 @@ import com.kora.app.data.AppRepository
 import com.kora.app.data.AppSettings
 import com.kora.app.data.Card
 import com.kora.app.services.KoraTts
-import com.kora.app.ui.components.BACKGROUND_LABELS
+import com.kora.app.ui.components.themeBackgroundLabels
 import com.kora.app.ui.components.CARD_COLORS
 import com.kora.app.ui.components.DESIGN_DESCRIPTIONS
 import com.kora.app.ui.components.DESIGN_LABELS
+import com.kora.app.ui.components.FrameSwatches
 import com.kora.app.ui.components.FONT_LABELS
 import com.kora.app.ui.components.KoraCard
 import com.kora.app.ui.components.LogoHeart
@@ -78,6 +88,7 @@ import com.kora.app.ui.theme.Bubble
 import com.kora.app.ui.theme.FredokaOne
 import com.kora.app.ui.theme.Grape
 import com.kora.app.ui.theme.Ink
+import com.kora.app.ui.theme.Panel
 import com.kora.app.ui.theme.Mint
 import com.kora.app.util.createCameraUri
 import com.kora.app.util.uriToDataUrl
@@ -164,6 +175,26 @@ fun SettingsScreen(
                     PalettePicker(settings.logoColor, vivid = true) { onChange(settings.copy(logoColor = it)) }
                 }
 
+                SectionPanel("✨ Tema") {
+                    Hint("Cambia el estilo de toda la app: fondo, animales, colores, bordes y fondos de las tarjetas.")
+                    ThemeSwatches(settings.theme) { key ->
+                        val next = KoraThemes.byKey(key)
+                        onChange(
+                            settings.copy(
+                                theme = key,
+                                appScene = next.scenes.lastIndex,
+                                cardFrame = next.frame(settings.cardFrame),
+                                cardBackground = next.background(settings.cardBackground),
+                            )
+                        )
+                    }
+                }
+
+                if (FOREST_SCENES.size > 1) SectionPanel("🌲 Fondo de la app") {
+                    Hint("Elige el bosque que se ve detrás de toda la app.")
+                    SceneSwatches(settings.appScene) { onChange(settings.copy(appScene = it)) }
+                }
+
                 SectionPanel("⚡ Rendimiento") {
                     Row(
                         Modifier.fillMaxWidth(),
@@ -222,7 +253,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
 
-                SectionPanel("👀 Vista previa") {
+                SectionPanel("👀 Vista previa", collapsible = false) {
                     KoraCard(
                         card = DEMO_CARD,
                         categoryName = "Animales",
@@ -231,6 +262,7 @@ fun SettingsScreen(
                         onEdit = {},
                         onDelete = {},
                         showActions = false,
+                        modifier = Modifier.padding(top = 14.dp),
                     )
                 }
 
@@ -249,6 +281,12 @@ fun SettingsScreen(
                             takePhoto.launch(uri)
                         },
                     )
+                }
+
+                SectionPanel("🌿 Borde de la tarjeta") {
+                    FrameSwatches(settings.cardFrame, labelColor = Ink.copy(alpha = 0.6f)) {
+                        onChange(settings.copy(cardFrame = it))
+                    }
                 }
 
                 SectionPanel("🔤 Tipo de texto") {
@@ -364,26 +402,119 @@ private fun RowScope.TabButton(label: String, selected: Boolean, onClick: () -> 
     )
 }
 
+/** Sección tipo acordeón: se abre y se cierra tocando el título (empieza cerrada). */
 @Composable
-private fun SectionPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun SectionPanel(
+    title: String,
+    collapsible: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(!collapsible) }
+    val arrow by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = 14.dp)
+            .padding(top = 12.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(Panel)
             .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .animateContentSize(),
     ) {
-        Text(
-            title,
-            color = Grape,
-            fontFamily = FredokaOne,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
-        )
-        content()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (collapsible) Modifier.clickable { expanded = !expanded } else Modifier)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                color = Grape,
+                fontFamily = FredokaOne,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                modifier = Modifier.weight(1f),
+            )
+            if (collapsible) {
+                Text("▾", color = Ink.copy(alpha = 0.7f), fontSize = 22.sp, modifier = Modifier.rotate(arrow))
+            }
+        }
+        if (expanded) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) { content() }
+        }
+    }
+}
+
+/** Tarjetas grandes para elegir el tema de la app. */
+@Composable
+private fun ThemeSwatches(selected: String, onSelect: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KoraThemes.all.forEach { theme ->
+            val isSelected = selected == theme.key
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f).clickable { onSelect(theme.key) },
+            ) {
+                Image(
+                    painter = painterResource(theme.preview),
+                    contentDescription = theme.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(
+                            if (isSelected) 3.dp else 1.dp,
+                            if (isSelected) theme.accent else Color.White.copy(alpha = 0.2f),
+                            RoundedCornerShape(18.dp),
+                        ),
+                )
+                Text(
+                    theme.label,
+                    color = if (isSelected) theme.accentSoft else Ink.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Miniaturas de las escenas de bosque para el fondo de la app. */
+@Composable
+private fun SceneSwatches(selected: Int, onSelect: (Int) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(FOREST_SCENES.size) { i ->
+            val scene = FOREST_SCENES[i]
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp)) {
+                Image(
+                    painter = painterResource(scene.thumb),
+                    contentDescription = scene.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(
+                            if (selected == i) 3.dp else 1.dp,
+                            if (selected == i) Grape else Color.White.copy(alpha = 0.2f),
+                            RoundedCornerShape(16.dp),
+                        )
+                        .clickable { onSelect(i) },
+                )
+                Text(
+                    scene.label,
+                    color = Ink.copy(alpha = 0.7f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
     }
 }
 
@@ -471,7 +602,7 @@ private val DEMO_CARD = Card(
 private fun BackgroundPicker(value: String, onSelect: (String) -> Unit, onPickImage: () -> Unit, onTakePhoto: () -> Unit) {
     val hasImage = value.startsWith("data:") || value.startsWith("http")
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(BACKGROUND_LABELS.entries.toList(), key = { it.key }) { entry ->
+        items(themeBackgroundLabels(), key = { it.key }) { entry ->
             val selected = !hasImage && value == entry.key
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

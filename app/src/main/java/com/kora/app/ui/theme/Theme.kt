@@ -5,12 +5,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Paleta "bosque mágico" (misma que la app web)
-val Night = Color(0xFF120B1F)
+// Colores que cambian con el tema (ver KoraThemes)
+val Night: Color get() = KoraThemes.current.night
+/** Recuadros translúcidos oscuros para que el texto se lea sobre el fondo ilustrado. */
+val Panel: Color get() = KoraThemes.current.panel
 val Cream = Color(0xFF1F1733)
 val Ink = Color(0xFFF4ECFF)
-val Grape = Color(0xFFA855F7)
-val GrapeDark = Color(0xFFD8B4FE)
+val Grape: Color get() = KoraThemes.current.accent
+val GrapeDark: Color get() = KoraThemes.current.accentSoft
 val Bubble = Color(0xFFD946EF)
 val Sunny = Color(0xFFFFD166)
 val Mint = Color(0xFF34D399)
@@ -20,7 +22,7 @@ val Plum = Color(0xFF2A1B3D)
 val CardInk = Color(0xFF5B21B6)
 val CardBody = Color(0xFF5B4A75)
 
-private val KoraColors = darkColorScheme(
+private fun koraColors() = darkColorScheme(
     primary = Grape,
     onPrimary = Color.White,
     secondary = Bubble,
@@ -35,5 +37,5 @@ private val KoraColors = darkColorScheme(
 
 @Composable
 fun KoraTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = KoraColors, content = content)
+    MaterialTheme(colorScheme = koraColors(), content = content)
 }
