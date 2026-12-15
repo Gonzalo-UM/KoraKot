@@ -36,6 +36,10 @@ import com.kora.app.data.DEFAULT_CATEGORY_NAME
 import com.kora.app.data.FirestoreApi
 import com.kora.app.data.FirestoreConfigLoader
 import com.kora.app.data.SettingsStore
+import com.kora.app.data.AuthManager
+import com.kora.app.data.UserSession
+import com.kora.app.ui.screens.LoginScreen
+import androidx.compose.runtime.key
 import com.kora.app.services.KoraTts
 import com.kora.app.ui.components.KoraBackground
 import com.kora.app.ui.components.KoraCritters
@@ -48,11 +52,50 @@ import com.kora.app.ui.screens.HomeScreen
 import com.kora.app.ui.screens.SettingsScreen
 import kotlinx.coroutines.launch
 
+/**
+ * Raíz de la app: sin sesión muestra el login; con sesión, la app del usuario
+ * (sus tarjetas, categorías y ajustes).
+ */
 @Composable
 fun KoraApp() {
     val context = LocalContext.current.applicationContext
-    val repository = remember { AppRepository(FirestoreApi(FirestoreConfigLoader.load(context))) }
-    val settingsStore = remember { SettingsStore(context) }
+    val config = remember { FirestoreConfigLoader.load(context) }
+    val api = remember { FirestoreApi(config) }
+    val auth = remember { AuthManager(context, config) }
+    var session by remember { mutableStateOf(auth.currentSession()) }
+
+    val current = session
+    if (current == null) {
+        LoginScreen(
+            auth = auth,
+            googleWebClientId = config.googleWebClientId,
+            onSignedIn = { signed ->
+                // El primer usuario se queda con las tarjetas y ajustes de antes del login
+                val claimed = runCatching { AppRepository(api, signed.uid).claimUnowned() }.getOrDefault(0)
+                if (claimed > 0) SettingsStore(context, signed.uid, signed.name).adoptLegacy()
+                session = signed
+            },
+        )
+    } else {
+        // key: al cambiar de usuario se descarta todo el estado del anterior
+        key(current.uid) {
+            KoraMain(
+                session = current,
+                api = api,
+                onSignOut = {
+                    auth.signOut()
+                    session = null
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val repository = remember { AppRepository(api, session.uid) }
+    val settingsStore = remember { SettingsStore(context, session.uid, session.name) }
     var settings by remember {
         mutableStateOf(settingsStore.load().also { KoraThemes.current = KoraThemes.byKey(it.theme) })
     }
@@ -76,7 +119,15 @@ fun KoraApp() {
         scope.launch { runCatching { menuCards = repository.getCards() } }
     }
 
-    LaunchedEffect(Unit) { refreshMenu() }
+    LaunchedEffect(Unit) {
+        refreshMenu()
+        // Tarjetas base (Frases): cada usuario recibe su propia copia la primera vez
+        val seeded = runCatching { repository.seedBase(settingsStore.seededBase()) }.getOrNull()
+        if (seeded != null && (seeded - settingsStore.seededBase()).isNotEmpty()) {
+            settingsStore.addSeededBase(seeded)
+            refreshMenu()
+        }
+    }
 
     // Al abrir el menú se refrescan categorías y subcategorías para que las recién
     // creadas aparezcan sin tener que cerrar y volver a abrir la app.
@@ -100,6 +151,12 @@ fun KoraApp() {
             drawerState = drawerState,
             drawerContent = {
                 MenuDrawer(
+                    accountName = session.name,
+                    accountEmail = session.email,
+                    onSignOut = {
+                        scope.launch { drawerState.close() }
+                        onSignOut()
+                    },
                     categories = menuCategories,
                     subcategories = menuSubcategories,
                     cards = menuCards,

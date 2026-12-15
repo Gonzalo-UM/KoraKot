@@ -6,6 +6,8 @@ import org.json.JSONObject
 data class FirestoreConfig(
     val projectId: String,
     val apiKey: String,
+    /** ID de cliente web de Google (opcional): habilita "Continuar con Google". */
+    val googleWebClientId: String = "",
 )
 
 /**
@@ -22,6 +24,7 @@ object FirestoreConfigLoader {
         val config = FirestoreConfig(
             projectId = obj.getString("projectId"),
             apiKey = obj.getString("apiKey"),
+            googleWebClientId = obj.optString("googleWebClientId", ""),
         )
         cached = config
         return config

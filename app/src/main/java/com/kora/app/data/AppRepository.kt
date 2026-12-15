@@ -6,10 +6,66 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-class AppRepository(private val api: FirestoreApi) {
+/**
+ * Datos del usuario con sesión iniciada: cada categoría y tarjeta lleva el campo
+ * "ownerId" con su uid, y solo se leen las propias.
+ */
+class AppRepository(private val api: FirestoreApi, private val ownerId: String) {
+
+    private suspend fun mine(collection: String): List<Pair<String, JSONObject>> =
+        api.listDocuments(collection).filter { str(it.second, "ownerId") == ownerId }
+
+    /**
+     * Las categorías y tarjetas creadas antes del login no tienen dueño: se las queda
+     * el primer usuario que inicia sesión. Devuelve cuántas se asignaron.
+     */
+    /**
+     * Copia al usuario las categorías base (ownerId = "base", p. ej. Frases) que aún no tiene,
+     * con sus tarjetas. Cada copia guarda "baseId" con el id de la plantilla.
+     * [skip] son plantillas ya copiadas antes en este dispositivo (por si el usuario las borró).
+     * Devuelve los ids de plantilla que el usuario ya tiene.
+     */
+    suspend fun seedBase(skip: Set<String>): Set<String> {
+        val allCategories = api.listDocuments("categories")
+        val baseCategories = allCategories.filter { str(it.second, "ownerId") == BASE_OWNER }
+        if (baseCategories.isEmpty()) return emptySet()
+        val have = allCategories.filter { str(it.second, "ownerId") == ownerId }.map { str(it.second, "baseId") }.toSet()
+        val satisfied = baseCategories.map { it.first.substringAfterLast("/") }.filter { it in have }.toMutableSet()
+        val todo = baseCategories.filter { (name, _) -> name.substringAfterLast("/").let { it !in have && it !in skip } }
+        if (todo.isEmpty()) return satisfied
+        val baseCards = api.listDocuments("cards").filter { str(it.second, "ownerId") == BASE_OWNER }
+        for ((name, fields) in todo) {
+            val baseId = name.substringAfterLast("/")
+            val category = JSONObject(fields.toString())
+                .put("ownerId", stringField(ownerId))
+                .put("baseId", stringField(baseId))
+            val newId = api.createDocument("categories", category)
+            baseCards.filter { str(it.second, "categoryId") == baseId }.forEach { (_, cardFields) ->
+                val card = JSONObject(cardFields.toString())
+                    .put("ownerId", stringField(ownerId))
+                    .put("categoryId", stringField(newId))
+                api.createDocument("cards", card)
+            }
+            satisfied += baseId
+        }
+        return satisfied
+    }
+
+    suspend fun claimUnowned(): Int {
+        var count = 0
+        for (collection in listOf("categories", "cards")) {
+            api.listDocuments(collection)
+                .filter { str(it.second, "ownerId").isBlank() }
+                .forEach { (name, _) ->
+                    api.updateDocument(name, JSONObject().put("ownerId", stringField(ownerId)), listOf("ownerId"))
+                    count++
+                }
+        }
+        return count
+    }
 
     suspend fun getCategories(): List<Category> =
-        api.listDocuments("categories").map { (name, fields) ->
+        mine("categories").map { (name, fields) ->
             Category(
                 id = name.substringAfterLast("/"),
                 name = str(fields, "name"),
@@ -21,6 +77,7 @@ class AppRepository(private val api: FirestoreApi) {
         val fields = JSONObject()
             .put("name", stringField(categoryName.trim()))
             .put("createdAt", timestampField(nowIso()))
+            .put("ownerId", stringField(ownerId))
         if (icon.isNotBlank()) fields.put("icon", stringField(icon))
         val id = api.createDocument("categories", fields)
         return Category(id = id, name = categoryName.trim(), icon = icon)
@@ -35,7 +92,7 @@ class AppRepository(private val api: FirestoreApi) {
      * ([{"id":..,"name":..,"icon":..}]). Así no hace falta otra colección y la app web no se ve afectada.
      */
     suspend fun getSubcategories(): List<Subcategory> =
-        api.listDocuments("categories").flatMap { (name, fields) ->
+        mine("categories").flatMap { (name, fields) ->
             parseSubcategories(name.substringAfterLast("/"), str(fields, "subcategories"))
         }
 
@@ -79,7 +136,7 @@ class AppRepository(private val api: FirestoreApi) {
     }
 
     private suspend fun subcategoriesStored(categoryId: String): List<Subcategory> =
-        api.listDocuments("categories")
+        mine("categories")
             .firstOrNull { it.first.substringAfterLast("/") == categoryId }
             ?.let { parseSubcategories(categoryId, str(it.second, "subcategories")) }
             ?: throw IllegalStateException("La categoría no existe")
@@ -112,7 +169,7 @@ class AppRepository(private val api: FirestoreApi) {
     }.getOrDefault(emptyList())
 
     suspend fun getCards(): List<Card> =
-        api.listDocuments("cards").map { (name, fields) ->
+        mine("cards").map { (name, fields) ->
             Card(
                 id = name.substringAfterLast("/"),
                 title = str(fields, "title"),
@@ -139,6 +196,7 @@ class AppRepository(private val api: FirestoreApi) {
             .put("categoryId", stringField(card.categoryId.ifBlank { DEFAULT_CATEGORY_ID }))
             .put("audioUrl", stringField(card.audioUrl ?: ""))
             .put("subcategoryId", stringField(card.subcategoryId ?: DEFAULT_SUBCATEGORY_ID))
+            .put("ownerId", stringField(ownerId))
             .put("createdAt", timestampField(nowIso()))
             // Instantánea de la apariencia de Parámetros, igual que la app web
             .put("color", stringField(settings.cardColor))
@@ -160,6 +218,11 @@ class AppRepository(private val api: FirestoreApi) {
 
     suspend fun deleteCard(cardId: String) {
         api.deleteDocument(api.documentName("cards", cardId))
+    }
+
+    private companion object {
+        /** Dueño de las plantillas que recibe cada usuario nuevo. */
+        const val BASE_OWNER = "base"
     }
 
     private fun nowIso(): String {

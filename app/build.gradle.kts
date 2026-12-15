@@ -62,6 +62,10 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-gif:2.7.0")
+    // Inicio de sesión con Google (Credential Manager); la cuenta se valida con Firebase Auth vía REST
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Voz neuronal offline (Piper vía sherpa-onnx). Se baja con scripts/fetch-tts-assets.sh
     implementation(files("libs/sherpa-onnx-1.13.8.aar"))
 

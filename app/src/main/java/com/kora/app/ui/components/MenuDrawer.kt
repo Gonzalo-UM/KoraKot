@@ -63,6 +63,9 @@ fun subcategoryRoute(category: Category, sub: Subcategory): String =
  */
 @Composable
 fun MenuDrawer(
+    accountName: String,
+    accountEmail: String,
+    onSignOut: () -> Unit,
     categories: List<Category>,
     subcategories: List<Subcategory>,
     cards: List<Card>?,
@@ -80,6 +83,7 @@ fun MenuDrawer(
     // A qué se le está cambiando el ícono
     var iconForCategory by remember { mutableStateOf<Category?>(null) }
     var iconForSub by remember { mutableStateOf<Pair<Category, Subcategory>?>(null) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     ModalDrawerSheet(
@@ -97,12 +101,30 @@ fun MenuDrawer(
                     color = GrapeDark,
                     fontFamily = FredokaOne,
                     fontSize = 34.sp,
-                    modifier = Modifier.padding(start = 24.dp, top = 32.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(start = 24.dp, top = 32.dp),
+                )
+                Text(
+                    "👤 $accountName",
+                    color = Ink,
+                    fontFamily = FredokaOne,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 4.dp),
+                )
+                Text(
+                    accountEmail,
+                    color = Ink.copy(alpha = 0.55f),
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 24.dp, end = 16.dp, bottom = 16.dp),
                 )
             }
             item(key = "home") { MenuItem("🏠  Inicio") { onNavigate("home") } }
             item(key = "create") { MenuItem("➕  Crear Card") { onNavigate("edit?categoryId=default") } }
             item(key = "settings") { MenuItem("⚙️  Configuración") { onNavigate("settings") } }
+            item(key = "signout") { MenuItem("🚪  Cerrar sesión") { confirmSignOut = true } }
             item(key = "cards-header") {
                 Text(
                     "Cards",
@@ -232,6 +254,18 @@ fun MenuDrawer(
             onDismiss = { pendingSub = null },
         )
     }
+    if (confirmSignOut) {
+        ConfirmDeleteDialog(
+            title = "¿Cerrar sesión?",
+            message = "Saldrás de la cuenta de $accountName. Tus tarjetas quedan guardadas y vuelven al entrar de nuevo.",
+            confirmLabel = "Sí, salir",
+            onConfirm = {
+                confirmSignOut = false
+                onSignOut()
+            },
+            onDismiss = { confirmSignOut = false },
+        )
+    }
 }
 
 @Composable
@@ -248,7 +282,13 @@ private fun DeleteButton(description: String, onClick: () -> Unit) {
 
 /** Modal de confirmación que queda sobre toda la app. */
 @Composable
-private fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    confirmLabel: String = "Sí, eliminar",
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Night,
@@ -258,7 +298,7 @@ private fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () ->
         text = { Text(message, fontSize = 16.sp) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Sí, eliminar", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold)
+                Text(confirmLabel, color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
