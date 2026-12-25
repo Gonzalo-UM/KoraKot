@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// La app de un usuario, por capas: el fondo ilustrado, las pantallas, las plantas del frente, la barra de frases y el
-/// menú.
+/// La app de un usuario, por capas: el fondo ilustrado, las pantallas, las plantas del frente, la barra de frases y,
+/// encima de todo, el menú o la galería de temas.
 struct MainView: View {
     @ObservedObject var model: UserModel
     let signOut: () -> Void
@@ -13,7 +13,7 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     private var isActive: Bool { scenePhase == .active }
-    private var isAnimated: Bool { model.settings.animations && !reducesMotion && isActive && !router.isMenuOpen }
+    private var isAnimated: Bool { model.settings.animations && !reducesMotion && isActive && router.layer == nil }
 
     var body: some View {
         ZStack {
@@ -26,22 +26,27 @@ struct MainView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.opacity)
             }
-            if router.isMenuOpen {
-                // El menú se cierra tocando aquí o deslizando hacia la izquierda. Puesto en el menú, ese gesto
-                // competiría con su desplazamiento
+            if router.layer != nil {
+                // Tocando aquí se cierra lo que esté encima, y también deslizando: el menú hacia la izquierda y la
+                // galería hacia abajo. Puesto en el menú, ese gesto competiría con su desplazamiento
                 Color.black.opacity(0.5)
                     .ignoresSafeArea()
-                    .onTapGesture { router.setMenu(open: false) }
+                    .onTapGesture { router.show(nil) }
                     .gesture(DragGesture(minimumDistance: 15).onEnded { drag in
-                        if drag.translation.width < -50 { router.setMenu(open: false) }
+                        let isClosing = router.layer == .menu ? drag.translation.width < -50 : drag.translation.height > 50
+                        if isClosing { router.show(nil) }
                     })
                     .accessibilityHidden(true)
+            }
+            if router.layer == .menu {
                 MenuDrawer(openCategories: $openCategories, signOut: signOut)
-                    .onDisappear { router.menuDidClose() }
                     .transition(reducesMotion ? .opacity : .move(edge: .leading))
             }
+            if router.layer == .themes {
+                ThemeGallery()
+                    .transition(reducesMotion ? .opacity : .move(edge: .bottom))
+            }
         }
-        .sheet(isPresented: $router.isChoosingTheme) { ThemeGallery() }
         .environment(\.theme, .named(model.settings.theme))
         .environment(\.isAnimated, isAnimated)
         .environmentObject(model)
@@ -71,7 +76,7 @@ struct MainView: View {
             .environmentObject(model)
             .environmentObject(router)
             .limitedTextSize()
-        return PageHost(isOnTop: isOnTop, isReadable: !router.isMenuOpen, usesKeyboard: usesKeyboard, content: page)
+        return PageHost(isOnTop: isOnTop, isReadable: router.layer == nil, usesKeyboard: usesKeyboard, content: page)
             .ignoresSafeArea()
     }
 
@@ -87,8 +92,8 @@ struct MainView: View {
         }
     }
 
-    /// La barra de frases sale en las pantallas donde hay tarjetas para tocar. Detrás del menú no: VoiceOver la leería.
+    /// La barra de frases sale en las pantallas donde hay tarjetas para tocar. Con algo encima no: VoiceOver la leería.
     private var showsPhrase: Bool {
-        !model.phrase.isEmpty && !router.isMenuOpen && router.top?.isForm != true
+        !model.phrase.isEmpty && router.layer == nil && router.top?.isForm != true
     }
 }

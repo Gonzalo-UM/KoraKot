@@ -55,7 +55,7 @@ struct MenuDrawer: View {
                 account
                 option("🏠  Inicio") { router.open(nil) }
                 option("➕  Crear Card") { router.open(.edit(category: CardCategory.all.id)) }
-                option("🎨  Temas") { router.chooseTheme() }
+                option("🎨  Temas") { router.show(.themes) }
                 option("⚙️  Configuración") { router.open(.settings) }
                 option("🚪  Cerrar sesión") { isSigningOut = true }
                 Text("Cards")
@@ -70,7 +70,7 @@ struct MenuDrawer: View {
         .frame(width: 320)
         .background(theme.night)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAction(.escape) { router.setMenu(open: false) }
+        .accessibilityAction(.escape) { router.show(nil) }
         .sheet(item: $changingIcon) { item in
             IconPicker(title: "Ícono de \(item.name)", selection: item.icon) { icon in
                 changingIcon = nil

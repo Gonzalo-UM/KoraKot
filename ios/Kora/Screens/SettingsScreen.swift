@@ -51,7 +51,7 @@ private struct AccountSettings: View {
             Hint(text: "Este nombre es el que se saluda en el inicio.")
         }
         FoldingPanel(title: "🖌️ Logo") { logo }
-        ChoicePanel(title: "✨ Tema", choice: theme.name) { router.chooseTheme() }
+        ChoicePanel(title: "✨ Tema", choice: theme.name) { router.show(.themes) }
         if theme.scenes.count > 1 {
             FoldingPanel(title: "🌲 Fondo de la app") { scenes }
         }

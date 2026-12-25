@@ -34,6 +34,12 @@ final class TourTests: XCTestCase {
         tap("Editar", in: app)
         waitFor("Guardar", in: app)
         capture("05 Editar")
+        // La categoría Comida no tiene subcategorías: la ficha para crear una queda a la vista
+        tap("Comida", in: app)
+        tap("➕ Nueva", in: app)
+        waitFor("Elige un ícono", in: app)
+        tap("Cerrar", in: app)
+        waitFor("Guardar", in: app)
         write(" Luna", into: "Descripción", in: app)
         capture("06 Teclado")
         tap("Guardar", in: app)
@@ -64,9 +70,13 @@ final class TourTests: XCTestCase {
         tap("Borde de la tarjeta", scrolling: true, in: app)
         tap("Conchas", scrolling: true, in: app)
         capture("09 Parámetros")
+        tap("Diseño de la tarjeta", scrolling: true, in: app)
+        tap("Elegir diseño", scrolling: true, in: app)
+        tap("Foto redonda pequeña arriba y texto centrado debajo", scrolling: true, in: app)
+        waitFor("Elegir diseño", in: app)
 
         tap("Abrir menú", in: app)
-        tap("Temas", in: app)
+        tap("🎨  Temas", in: app)
         tap("Bosque", in: app)
         tap("Abrir menú", in: app)
         tap("Cerrar sesión", in: app)
@@ -76,7 +86,7 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.textFields["Correo"].exists, "\(device): el campo del correo no dice su nombre")
     }
 
-    /// El Inicio con cada tema. La galería los muestra todos sin deslizar, y desde el menú se abre siempre.
+    /// El Inicio con cada tema. La galería los muestra todos sin deslizar, y se abre desde el botón y desde el menú.
     @MainActor
     func testThemes() {
         let themes = [
@@ -88,9 +98,13 @@ final class TourTests: XCTestCase {
         waitFor("Ríos y lagos", in: app)
         capture("14 Temas")
         tap("Cerrar", in: app)
-        for theme in themes {
-            tap("Abrir menú", in: app)
-            tap("🎨  Temas", in: app)
+        for (index, theme) in themes.enumerated() {
+            if index.isMultiple(of: 2) {
+                tap("Temas", in: app)
+            } else {
+                tap("Abrir menú", in: app)
+                tap("🎨  Temas", in: app)
+            }
             tap(theme, in: app)
             waitFor("¡A jugar!", in: app)
             capture("Tema \(theme)")
@@ -101,7 +115,7 @@ final class TourTests: XCTestCase {
     @MainActor
     func testScrolling() {
         let app = launch("-quieto")
-        scroll(from: "¡A jugar!", in: app)
+        drag("¡A jugar!", in: app)
         waitFor("Crear tarjeta", in: app)
 
         // En horizontal, el menú no cabe entero en el iPhone
@@ -112,10 +126,10 @@ final class TourTests: XCTestCase {
         tap("Temas", in: app)
         waitFor("Ríos y lagos", in: app)
         capture("15 Temas horizontal")
-        tap("Cerrar", in: app)
+        drag("Elige un tema", by: CGVector(dx: 0, dy: 150), in: app)
         tap("Abrir menú", in: app)
-        scroll(from: "Configuración", in: app)
-        scroll(from: "Animales", in: app)
+        drag("Configuración", in: app)
+        drag("Animales", in: app)
         waitFor("Frases", in: app)
         capture("12 Menú horizontal")
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
@@ -126,7 +140,7 @@ final class TourTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         tap("Abrir menú", in: app)
         tap("Cambiar el ícono", in: app)
-        scroll(from: "🐶", in: app)
+        drag("🐶", in: app)
         waitFor("🍎", in: app)
         capture("13 Íconos")
         tap("🍎", in: app)
@@ -228,13 +242,14 @@ final class TourTests: XCTestCase {
         find(label, scrolling: scrolling, in: app, line: line)?.tap()
     }
 
-    /// Desliza lento hacia arriba, con el dedo puesto primero sobre `label`.
+    /// Desliza lento con el dedo puesto primero sobre `label`. Si no se dice hacia dónde, hacia arriba.
     @MainActor
-    private func scroll(from label: String, in app: XCUIApplication, line: UInt = #line) {
+    private func drag(
+        _ label: String, by distance: CGVector = CGVector(dx: 0, dy: -200), in app: XCUIApplication, line: UInt = #line
+    ) {
         guard let element = find(label, in: app, line: line) else { return }
         let finger = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = finger.withOffset(CGVector(dx: 0, dy: -200))
-        finger.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
+        finger.press(forDuration: 0.2, thenDragTo: finger.withOffset(distance), withVelocity: .slow, thenHoldForDuration: 0)
     }
 
     /// Escribe en un campo del formulario.

@@ -5,7 +5,7 @@ import SwiftUI
 /// botones perdían su lugar para VoiceOver al volver a ella.
 struct PageHost<Content: View>: UIViewControllerRepresentable {
     let isOnTop: Bool
-    /// Falso mientras el menú está encima: se sigue viendo, pero VoiceOver no la lee.
+    /// Falso mientras el menú o la galería de temas están encima: se sigue viendo, pero VoiceOver no la lee.
     let isReadable: Bool
     /// Las que no tienen dónde escribir no se mueven con el teclado que se está cerrando en otra.
     let usesKeyboard: Bool

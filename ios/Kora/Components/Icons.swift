@@ -134,7 +134,21 @@ struct NewGroupSheet: View {
     }
 }
 
-/// Hoja que sube desde abajo, con su título y la X para cerrarla.
+/// Título de una hoja, con la X para cerrarla.
+struct SheetTitle: View {
+    let text: String
+    let close: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(text).koraFont(21, weight: 700).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            Spacer()
+            BarButton(symbol: "xmark", label: "Cerrar", action: close)
+        }
+    }
+}
+
+/// Hoja que sube desde abajo, con su título.
 struct KoraSheet<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
@@ -144,11 +158,7 @@ struct KoraSheet<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(title).koraFont(21, weight: 700).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    BarButton(symbol: "xmark", label: "Cerrar") { dismiss() }
-                }
+                SheetTitle(text: title) { dismiss() }
                 content
             }
             .padding(20)

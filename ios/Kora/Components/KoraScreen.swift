@@ -39,12 +39,12 @@ struct KoraScreen<Content: View, Actions: View>: View {
     }
 
     private func swipeFromEdge() {
-        if let back { back() } else { router.setMenu(open: true) }
+        if let back { back() } else { router.show(.menu) }
     }
 
     private var bar: some View {
         HStack(spacing: 0) {
-            if hasMenu { BarButton(symbol: "line.3.horizontal", label: "Abrir menú") { router.setMenu(open: true) } }
+            if hasMenu { BarButton(symbol: "line.3.horizontal", label: "Abrir menú") { router.show(.menu) } }
             if let back { BarButton(symbol: "chevron.backward", label: "Volver", action: back) }
             Text(title)
                 .koraFont(19, weight: 800)

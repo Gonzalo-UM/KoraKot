@@ -1,6 +1,7 @@
 import SwiftUI
+import UIKit
 
-/// Dónde está el usuario: las pantallas abiertas sobre el Inicio y el menú lateral.
+/// Dónde está el usuario: las pantallas abiertas sobre el Inicio y lo que haya encima de ellas.
 @MainActor
 final class Router: ObservableObject {
     enum Route: Equatable {
@@ -24,13 +25,17 @@ final class Router: ObservableObject {
         var route: Route
     }
 
+    /// Lo que se abre encima de las pantallas. Solo uno a la vez: abrir uno cierra el otro.
+    enum Layer {
+        /// El menú lateral.
+        case menu
+        /// La galería de temas.
+        case themes
+    }
+
     /// Pantallas abiertas, la de más arriba al final. Vacío = Inicio.
     @Published private(set) var pages: [Page] = []
-    @Published private(set) var isMenuOpen = false
-    /// La galería de temas, encima de todo.
-    @Published var isChoosingTheme = false
-    /// Falta abrir la galería: espera a que el menú termine de cerrarse.
-    private var opensThemesNext = false
+    @Published private(set) var layer: Layer?
 
     var top: Route? { pages.last?.route }
 
@@ -51,30 +56,17 @@ final class Router: ObservableObject {
     /// Va a una pantalla desde el menú: cierra las demás. Sin `route`, vuelve al Inicio.
     func open(_ route: Route?) {
         withAnimation(.easeOut(duration: 0.25)) {
-            isMenuOpen = false
+            layer = nil
             pages = route.map { [Page(route: $0)] } ?? []
         }
     }
 
-    func setMenu(open isOpen: Bool) {
-        opensThemesNext = false
-        withAnimation(.easeOut(duration: 0.25)) { isMenuOpen = isOpen }
-    }
-
-    /// Abre la galería de temas. Desde el menú, recién cuando termina de cerrarse: si las dos cosas pasan a la vez, iOS a
-    /// veces no muestra la galería.
-    func chooseTheme() {
-        if isMenuOpen {
-            setMenu(open: false)
-            opensThemesNext = true
-        } else {
-            isChoosingTheme = true
+    /// Abre el menú o la galería de temas. Con `nil`, cierra el que esté abierto.
+    func show(_ layer: Layer?) {
+        if layer != nil {
+            // Si se estaba escribiendo, el teclado lo taparía
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
-    }
-
-    /// El menú ya salió de la pantalla.
-    func menuDidClose() {
-        if opensThemesNext { isChoosingTheme = true }
-        opensThemesNext = false
+        withAnimation(.easeOut(duration: 0.25)) { self.layer = layer }
     }
 }
