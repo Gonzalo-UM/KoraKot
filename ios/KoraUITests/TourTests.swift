@@ -172,21 +172,6 @@ final class TourTests: XCTestCase {
         waitFor("Cerrar sesión", in: app)
     }
 
-    /// Con el menú o la galería de temas encima, VoiceOver y Control por Botón no llegan a la pantalla de atrás.
-    @MainActor
-    func testCoveredPage() {
-        let app = launch("-quieto")
-        continueAfterFailure = true
-        tap("Abrir menú", in: app)
-        waitFor("Cerrar sesión", in: app)
-        checkCovered("el menú", in: app)
-        tap("🎨  Temas", in: app)
-        waitFor("Ríos y lagos", in: app)
-        checkCovered("la galería", in: app)
-        tap("Cerrar", in: app)
-        waitFor("Crear tarjeta", in: app)
-    }
-
     /// Con las animaciones encendidas no se cierra ni se pega.
     @MainActor
     func testAnimations() {
@@ -240,15 +225,8 @@ final class TourTests: XCTestCase {
         )
     }
 
-    @MainActor
-    private func checkCovered(_ layer: String, in app: XCUIApplication, line: UInt = #line) {
-        guard app.buttons["Crear tarjeta"].exists else { return }
-        XCTFail("\(device): con \(layer) encima se puede leer la pantalla de atrás", line: line)
-        // Qué elemento la contiene, para el registro
-        print(app.debugDescription)
-    }
-
     /// Lo que termina con `label` ("Tema" encuentra "✨ Tema"). Puede haber varios, como el "Editar" de cada tarjeta.
+    /// También salen los de las pantallas de atrás y los ocultos para VoiceOver: XCTest los ve igual.
     @MainActor
     private func matches(_ label: String, in app: XCUIApplication) -> [XCUIElement] {
         let hasLabel = NSPredicate(format: "label ENDSWITH %@", label)
