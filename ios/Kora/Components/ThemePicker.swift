@@ -40,7 +40,8 @@ struct ThemeGallery: View {
 
     var body: some View {
         ViewThatFits(in: .vertical) {
-            panel { themes.gesture(pullDown) }
+            // A la vez que el toque de las miniaturas: así sigue al dedo desde el principio
+            panel { themes.simultaneousGesture(pullDown) }
             // Donde no caben todos, como con la letra grande, se deslizan
             panel { ScrollView { themes } }
         }
@@ -155,8 +156,8 @@ struct Thumbnail: View {
                 .multilineTextAlignment(.center)
         }
         .contentShape(Rectangle())
-        // Sin `Button`, por lo mismo que en `IconGrid`: al deslizar la hoja con el dedo encima, también se apretaría
-        .onTapGesture(perform: select)
+        // Sin `Button`, por lo mismo que en `IconGrid`: al deslizar la galería con el dedo encima, también se apretaría
+        .onPress(perform: select)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])

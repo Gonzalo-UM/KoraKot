@@ -264,7 +264,7 @@ private struct DesignPicker: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .panel(.white.opacity(design.id == model.settings.cardDesign ? 0.12 : 0.05), cornerRadius: 18)
                 .contentShape(Rectangle())
-                .onTapGesture { choose(design) }
+                .onPress { choose(design) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(design.name). \(design.details)")
                 .accessibilityAddTraits(design.id == model.settings.cardDesign ? [.isButton, .isSelected] : [.isButton])

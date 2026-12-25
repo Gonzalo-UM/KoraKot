@@ -13,7 +13,20 @@ final class TourTests: XCTestCase {
         waitFor("Nueva tarjeta", in: app)
         capture("02 Tarjetas")
 
-        tap("Búho", in: app)
+        // Deslizar sobre una tarjeta mueve la lista, sin decirla
+        guard let card = find("Pudú", in: app) else { return }
+        let top = card.frame.minY
+        drag("Pudú", in: app)
+        XCTAssertFalse(app.buttons["Borrar la frase"].exists, "\(device): al deslizar se apretó la tarjeta")
+        // En el iPad caben casi todas y se mueve poco
+        if device == "iPhone", card.exists {
+            XCTAssertLessThan(card.frame.minY, top - 50, "\(device): la lista no se desliza sobre una tarjeta")
+        }
+        app.swipeDown()
+
+        // Apretar largo también vale: muchos niños no sueltan enseguida
+        find("Búho", in: app)?.press(forDuration: 1.5)
+        waitFor("Borrar la frase", in: app)
         tap("Pudú", in: app)
         tap("Decir la frase", in: app)
         capture("03 Frase")
@@ -31,11 +44,11 @@ final class TourTests: XCTestCase {
     func testEditor() {
         let app = launch("-quieto")
         tap("¡A jugar!", in: app)
-        tap("Editar", in: app)
+        find("Editar", in: app)?.press(forDuration: 1.2)
         waitFor("Guardar", in: app)
         capture("05 Editar")
-        // La categoría Comida no tiene subcategorías: la ficha para crear una queda a la vista
-        tap("Comida", in: app)
+        // En el iPhone, la ficha para crear una categoría está al final de la fila
+        drag("Comida", by: CGVector(dx: -150, dy: 0), in: app)
         tap("➕ Nueva", in: app)
         waitFor("Elige un ícono", in: app)
         tap("Cerrar", in: app)
@@ -44,6 +57,7 @@ final class TourTests: XCTestCase {
         capture("06 Teclado")
         tap("Guardar", in: app)
         waitFor("Nueva tarjeta", in: app)
+        XCTAssertFalse(app.buttons["Borrar la frase"].exists, "\(device): apretar el lápiz también dijo la tarjeta")
         let edited = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Vuela de noche Luna")).firstMatch
         XCTAssertTrue(edited.waitForExistence(timeout: 10), "\(device): no se guardó lo escrito al final de la descripción")
 
@@ -98,6 +112,17 @@ final class TourTests: XCTestCase {
         waitFor("Ríos y lagos", in: app)
         capture("14 Temas")
         tap("Cerrar", in: app)
+
+        // Deslizarla hacia abajo la cierra sin cambiar el tema. Apretar uno largo lo elige
+        tap("Temas", in: app)
+        drag("Océano", by: CGVector(dx: 0, dy: 150), in: app)
+        tap("Temas", in: app)
+        XCTAssertEqual(find("Bosque", in: app)?.isSelected, true, "\(device): al deslizar la galería se eligió un tema")
+        find("Océano", in: app)?.press(forDuration: 1.5)
+        tap("Temas", in: app)
+        XCTAssertEqual(find("Océano", in: app)?.isSelected, true, "\(device): apretar largo no elige el tema")
+        tap("Cerrar", in: app)
+
         for (index, theme) in themes.enumerated() {
             if index.isMultiple(of: 2) {
                 tap("Temas", in: app)
@@ -145,6 +170,21 @@ final class TourTests: XCTestCase {
         capture("13 Íconos")
         tap("🍎", in: app)
         waitFor("Cerrar sesión", in: app)
+    }
+
+    /// Con el menú o la galería de temas encima, VoiceOver y Control por Botón no llegan a la pantalla de atrás.
+    @MainActor
+    func testCoveredPage() {
+        let app = launch("-quieto")
+        continueAfterFailure = true
+        tap("Abrir menú", in: app)
+        waitFor("Cerrar sesión", in: app)
+        checkCovered("el menú", in: app)
+        tap("🎨  Temas", in: app)
+        waitFor("Ríos y lagos", in: app)
+        checkCovered("la galería", in: app)
+        tap("Cerrar", in: app)
+        waitFor("Crear tarjeta", in: app)
     }
 
     /// Con las animaciones encendidas no se cierra ni se pega.
@@ -200,6 +240,14 @@ final class TourTests: XCTestCase {
         )
     }
 
+    @MainActor
+    private func checkCovered(_ layer: String, in app: XCUIApplication, line: UInt = #line) {
+        guard app.buttons["Crear tarjeta"].exists else { return }
+        XCTFail("\(device): con \(layer) encima se puede leer la pantalla de atrás", line: line)
+        // Qué elemento la contiene, para el registro
+        print(app.debugDescription)
+    }
+
     /// Lo que termina con `label` ("Tema" encuentra "✨ Tema"). Puede haber varios, como el "Editar" de cada tarjeta.
     @MainActor
     private func matches(_ label: String, in app: XCUIApplication) -> [XCUIElement] {
@@ -209,7 +257,9 @@ final class TourTests: XCTestCase {
 
     /// El primero que se puede tocar. Con `scrolling`, si no está a la vista desliza para buscarlo.
     @MainActor
-    private func find(_ label: String, scrolling: Bool = false, in app: XCUIApplication, line: UInt) -> XCUIElement? {
+    private func find(
+        _ label: String, scrolling: Bool = false, in app: XCUIApplication, line: UInt = #line
+    ) -> XCUIElement? {
         for attempt in 0..<16 {
             if let match = matches(label, in: app).first(where: { $0.isHittable }) { return match }
             if scrolling, attempt > 3 { app.swipeUp(velocity: .slow) } else { Thread.sleep(forTimeInterval: 0.5) }

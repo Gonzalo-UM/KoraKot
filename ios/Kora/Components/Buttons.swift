@@ -57,6 +57,18 @@ extension PillButtonStyle {
     static let quiet = PillButtonStyle(color: Color(0x3B2B58), text: .ink)
 }
 
+extension View {
+    /// Toque que también vale si el dedo se queda apretando, como hacen muchos niños: `onTapGesture` lo descarta a los
+    /// 0,75 segundos.
+    func onPress(perform action: @escaping () -> Void) -> some View {
+        gesture(
+            TapGesture()
+                .exclusively(before: LongPressGesture(minimumDuration: 0.75, maximumDistance: 45))
+                .onEnded { _ in action() }
+        )
+    }
+}
+
 /// Botón de la barra de arriba.
 struct BarButton: View {
     let symbol: String

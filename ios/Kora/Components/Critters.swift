@@ -188,7 +188,7 @@ struct GroundWalker: View {
                 .scaleEffect(x: isFlipped ? -1 : 1, y: 1)
                 .rotationEffect(.degrees((walker.facesLeft == nil ? 5 : 2.5) * pose.step), anchor: .bottom)
                 .offset(x: pose.x, y: -2 * abs(pose.step))
-                .onTapGesture { startled = Motion.now }
+                .onPress { startled = Motion.now }
         }
     }
 }
@@ -212,7 +212,7 @@ struct Pudu: View {
                 .scaleEffect(x: pose.facesLeft ? 1 : -1, y: 1)
                 .offset(x: pose.x, y: -2.5 * abs(pose.step))
                 .contentShape(Rectangle())
-                .onTapGesture { startled = Motion.now }
+                .onPress { startled = Motion.now }
         }
     }
 

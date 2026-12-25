@@ -33,7 +33,7 @@ struct CardView: View {
             }
             .background { shape.fill(.black.opacity(0.24)).offset(y: 6) }
             .contentShape(shape)
-            .onTapGesture(perform: tap)
+            .onPress(perform: tap)
             .overlay { if let frame = look.frame { FrameArt(frame: frame, corner: 30).padding(-6) } }
             .overlay(alignment: .topTrailing) { if let actions { star(actions) } }
             .padding(.bottom, 6)

@@ -84,7 +84,7 @@ struct HomeScreen: View {
         }
         .fixedSize()
         .contentShape(Rectangle())
-        .onTapGesture { startled = Motion.now }
+        .onPress { startled = Motion.now }
         .accessibilityHidden(true)
     }
 

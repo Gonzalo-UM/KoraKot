@@ -65,7 +65,7 @@ struct IconGrid: View {
                     // Sin `Button`: en iOS 18 y 26, deslizar una hoja con el dedo sobre un botón también lo aprieta
                     ForEach(group.icons, id: \.self) { icon in
                         cell(icon)
-                            .onTapGesture { select(icon) }
+                            .onPress { select(icon) }
                             .accessibilityAddTraits(.isButton)
                             .accessibilityAction { select(icon) }
                     }

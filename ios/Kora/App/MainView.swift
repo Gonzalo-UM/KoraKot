@@ -31,7 +31,7 @@ struct MainView: View {
                 // galería hacia abajo. Puesto en el menú, ese gesto competiría con su desplazamiento
                 Color.black.opacity(0.5)
                     .ignoresSafeArea()
-                    .onTapGesture { router.show(nil) }
+                    .onPress { router.show(nil) }
                     .gesture(DragGesture(minimumDistance: 15).onEnded { drag in
                         let isClosing = router.layer == .menu ? drag.translation.width < -50 : drag.translation.height > 50
                         if isClosing { router.show(nil) }

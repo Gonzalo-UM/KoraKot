@@ -168,7 +168,7 @@ struct MenuDrawer: View {
         .padding(.leading, isCategory ? 18 : 48)
         .padding(.trailing, 16)
         .contentShape(Rectangle())
-        .onTapGesture(perform: open)
+        .onPress(perform: open)
     }
 
     private func toggle(_ category: CardCategory) {
