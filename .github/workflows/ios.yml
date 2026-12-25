@@ -48,14 +48,23 @@ jobs:
 
       # Con "wholemodule" el compilador muestra juntos los errores de todos los archivos
       # Los simuladores de GitHub a veces no logran cerrar la app: la prueba que falla se repite una vez
+      # Y a veces el Mac arranca sin tener listos sus simuladores: se espera y se intenta de nuevo
       - name: Compilar y probar
         run: |
           mkdir -p build
           set -o pipefail
-          xcodebuild test -project ios/Kora.xcodeproj -scheme Kora -resultBundlePath build/pruebas.xcresult \
-            -destination "platform=iOS Simulator,name=${{ matrix.aparato }},OS=${{ matrix.ios }}" \
-            -retry-tests-on-failure -test-iterations 2 \
-            SWIFT_COMPILATION_MODE=wholemodule | tee build/xcodebuild.log
+          for espera in 30 60 120 240 0; do
+            rm -rf build/pruebas.xcresult
+            xcodebuild test -project ios/Kora.xcodeproj -scheme Kora -resultBundlePath build/pruebas.xcresult \
+              -destination "platform=iOS Simulator,name=${{ matrix.aparato }},OS=${{ matrix.ios }}" \
+              -retry-tests-on-failure -test-iterations 2 \
+              SWIFT_COMPILATION_MODE=wholemodule 2>&1 | tee build/xcodebuild.log && exit 0
+            grep -q "Unable to find a device" build/xcodebuild.log || exit 1
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+            sleep $espera
+            xcrun simctl list runtimes || true
+          done
+          exit 1
 
       # La que se instala en un iPhone se compila de otra manera: optimizada y sin las tarjetas de ejemplo
       - name: Compilar para un aparato real
@@ -63,7 +72,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project ios/Kora.xcodeproj -scheme Kora -configuration Release \
-            -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO | tee -a build/xcodebuild.log
+            -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/xcodebuild.log
 
       - name: Mostrar el resultado en el resumen
         if: always()
