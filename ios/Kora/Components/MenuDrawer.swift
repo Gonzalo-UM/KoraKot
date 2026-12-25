@@ -69,10 +69,6 @@ struct MenuDrawer: View {
         .frame(width: 320)
         .background(theme.night)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { drag in
-            if drag.translation.width < -60, abs(drag.translation.height) < 60 { router.setMenu(open: false) }
-        })
-        .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { router.setMenu(open: false) }
         .sheet(item: $changingIcon) { item in
             IconPicker(title: "Ícono de \(item.name)", selection: item.icon) { icon in

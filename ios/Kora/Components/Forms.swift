@@ -14,6 +14,8 @@ struct TextBox: View {
         FieldFrame(label: label, isFocused: isFocused) {
             TextField(label, text: $text, prompt: Text(""), axis: isMultiline ? .vertical : .horizontal)
                 .focused($isFocused)
+                // El de varias líneas no toma su nombre por sí solo
+                .accessibilityLabel(label)
         }
         .task {
             guard startsFocused else { return }

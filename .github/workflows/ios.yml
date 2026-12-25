@@ -56,7 +56,8 @@ jobs:
           grep -hE "error:|Fatal error" build/xcodebuild.log | sed "s|$PWD/||g" | sort -u | head -60 |
             awk '{ text = text $0 "%0A" } NR % 6 == 0 { print "::error::" text; text = "" } END { if (text) print "::error::" text }'
           xcrun xcresulttool get test-results summary --path build/pruebas.xcresult |
-            jq -r '"::notice::Pruebas bien: \(.passedTests). Con error: \(.failedTests)."'
+            jq -r '"::notice::Pruebas bien: \(.passedTests). Con error: \(.failedTests).",
+              (.devicesAndConfigurations[]? | "::notice::\(.device.deviceName): \(.passedTests) bien, \(.failedTests) con error.")'
 
       - name: Sacar las capturas
         if: always()

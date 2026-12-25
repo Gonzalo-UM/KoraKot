@@ -13,6 +13,8 @@ struct CardPhotoView: View {
                 }
             }
             .clipped()
+            // Lo que sobra de la foto no se ve, pero sin esto recibiría los toques de lo que tenga al lado
+            .contentShape(Rectangle())
             .accessibilityHidden(true)
             .task(id: photo) {
                 if CardPhoto.ready(photo) == nil { loaded = await CardPhoto.load(photo) }

@@ -27,9 +27,14 @@ struct MainView: View {
                     .hiddenFromAccessibility(router.isMenuOpen)
             }
             if router.isMenuOpen {
+                // El menú se cierra tocando aquí o deslizando hacia la izquierda. Puesto en el menú, ese gesto
+                // competiría con su desplazamiento
                 Color.black.opacity(0.5)
                     .ignoresSafeArea()
                     .onTapGesture { router.setMenu(open: false) }
+                    .gesture(DragGesture(minimumDistance: 15).onEnded { drag in
+                        if drag.translation.width < -50 { router.setMenu(open: false) }
+                    })
                     .accessibilityHidden(true)
                 MenuDrawer(openCategories: $openCategories, signOut: signOut)
                     .transition(reducesMotion ? .opacity : .move(edge: .leading))

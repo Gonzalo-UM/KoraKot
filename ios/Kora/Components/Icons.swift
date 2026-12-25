@@ -62,8 +62,12 @@ struct IconGrid: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 4)], spacing: 4) {
             ForEach(IconGroup.all) { group in
                 Section {
+                    // Sin `Button`: en iOS 18 y 26, deslizar una hoja con el dedo sobre un botón también lo aprieta
                     ForEach(group.icons, id: \.self) { icon in
-                        Button { select(icon) } label: { cell(icon) }.buttonStyle(.plain)
+                        cell(icon)
+                            .onTapGesture { select(icon) }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction { select(icon) }
                     }
                 } header: {
                     Text(group.name)

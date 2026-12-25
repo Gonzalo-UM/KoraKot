@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Recorre la app con las tarjetas de ejemplo (`Demo`) y deja una captura de cada pantalla.
@@ -32,21 +33,19 @@ final class TourTests: XCTestCase {
         tap("Editar", in: app)
         waitFor("Guardar", in: app)
         capture(app, "05 Editar")
-        field("Descripción", in: app).tap()
-        app.typeText(" Luna")
+        write(" Luna", into: "Descripción", in: app)
         capture(app, "06 Teclado")
         tap("Guardar", in: app)
         waitFor("Nueva tarjeta", in: app)
         let edited = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Luna")).firstMatch
-        XCTAssertTrue(edited.waitForExistence(timeout: 10))
+        XCTAssertTrue(edited.waitForExistence(timeout: 10), "\(device): no se guardó la descripción")
 
         tap("Nueva tarjeta", in: app)
         waitFor("Guardar", in: app)
-        field("Título", in: app).tap()
-        app.typeText("Sol")
+        write("Sol", into: "Título", in: app)
         tap("Volver", in: app)
         tap("Salir", in: app)
-        waitFor("Nueva tarjeta", in: app)
+        waitFor("Ver en cuadrícula", in: app)
     }
 
     /// Menú, configuración y salir de la cuenta.
@@ -58,11 +57,11 @@ final class TourTests: XCTestCase {
         capture(app, "07 Menú")
         tap("Configuración", in: app)
         tap("Tema", in: app)
-        tap("Océano", in: app)
+        tap("Océano", scrolling: true, in: app)
         capture(app, "08 Configuración")
         tap("Parámetros", in: app)
-        tap("Borde de la tarjeta", in: app)
-        tap("Conchas", in: app)
+        tap("Borde de la tarjeta", scrolling: true, in: app)
+        tap("Conchas", scrolling: true, in: app)
         capture(app, "09 Parámetros")
 
         tap("Abrir menú", in: app)
@@ -70,6 +69,7 @@ final class TourTests: XCTestCase {
         tap("Sí, salir", in: app)
         waitFor("Entrar", in: app)
         capture(app, "10 Entrar")
+        XCTAssertTrue(app.textFields["Correo"].exists, "\(device): el campo del correo no dice su nombre")
     }
 
     /// El Inicio con cada tema.
@@ -84,11 +84,42 @@ final class TourTests: XCTestCase {
             tap("Abrir menú", in: app)
             tap("Configuración", in: app)
             tap("Tema", in: app)
-            tap(theme, in: app)
+            tap(theme, scrolling: true, in: app)
             tap("Volver", in: app)
             waitFor("¡A jugar!", in: app)
             capture(app, "Tema \(theme)")
         }
+    }
+
+    /// Deslizar con el dedo sobre un botón mueve la pantalla, sin apretarlo.
+    @MainActor
+    func testScrolling() {
+        let app = launch("-quieto")
+        scroll(from: "¡A jugar!", in: app)
+        waitFor("Crear tarjeta", in: app)
+
+        // En horizontal, el menú no cabe entero en el iPhone
+        XCUIDevice.shared.orientation = .landscapeLeft
+        waitFor("Abrir menú", in: app)
+        capture(app, "11 Horizontal")
+        tap("Abrir menú", in: app)
+        scroll(from: "Configuración", in: app)
+        scroll(from: "Animales", in: app)
+        waitFor("Frases", in: app)
+        capture(app, "12 Menú horizontal")
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        waitFor("Abrir menú", in: app)
+
+        // La hoja de íconos sigue abierta hasta elegir uno
+        XCUIDevice.shared.orientation = .portrait
+        tap("Abrir menú", in: app)
+        tap("Cambiar el ícono", in: app)
+        scroll(from: "🐶", in: app)
+        waitFor("🍎", in: app)
+        capture(app, "13 Íconos")
+        tap("🍎", in: app)
+        waitFor("Cerrar sesión", in: app)
     }
 
     /// Con las animaciones encendidas no se cierra ni se pega.
@@ -105,12 +136,16 @@ final class TourTests: XCTestCase {
     // MARK: Piezas
 
     @MainActor
+    private var device: String { UIDevice.current.model }
+
+    @MainActor
     private func launch(_ arguments: String...) -> XCUIApplication {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-demo"] + arguments
         app.launch()
-        XCTAssertTrue(app.buttons["¡A jugar!"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["¡A jugar!"].waitForExistence(timeout: 60), "\(device): no abre el Inicio")
         return app
     }
 
@@ -122,35 +157,62 @@ final class TourTests: XCTestCase {
         add(capture)
     }
 
-    /// Lo que termina con `label` ("Tema" encuentra "✨ Tema") y se puede tocar: las pantallas que quedan detrás
-    /// tienen botones con los mismos nombres. Si no aparece, desliza para buscarlo.
+    /// Lo que termina con `label` ("Tema" encuentra "✨ Tema"). Puede haber varios: las pantallas que quedan detrás
+    /// tienen botones con los mismos nombres.
     @MainActor
-    private func find(_ label: String, in app: XCUIApplication) -> XCUIElement? {
-        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", label))
-        for attempt in 0..<15 {
-            if let match = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) { return match }
-            if attempt < 5 { Thread.sleep(forTimeInterval: 0.5) } else { app.swipeUp(velocity: .slow) }
+    private func matches(_ label: String, in app: XCUIApplication) -> [XCUIElement] {
+        let hasLabel = NSPredicate(format: "label ENDSWITH %@", label)
+        return app.descendants(matching: .any).matching(hasLabel).allElementsBoundByIndex
+    }
+
+    /// El primero que se puede tocar. Con `scrolling`, si no está a la vista desliza para buscarlo.
+    @MainActor
+    private func find(_ label: String, scrolling: Bool = false, in app: XCUIApplication, line: UInt) -> XCUIElement? {
+        for attempt in 0..<16 {
+            if let match = matches(label, in: app).first(where: { $0.isHittable }) { return match }
+            if scrolling, attempt > 3 { app.swipeUp(velocity: .slow) } else { Thread.sleep(forTimeInterval: 0.5) }
         }
+        // Este mensaje se lee en la página de GitHub, sin abrir los registros
+        let hidden = matches(label, in: app).count
+        let buttons = app.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.label }
+        let others = buttons.joined(separator: ", ")
+        XCTFail("\(device): no se puede tocar «\(label)» (hay \(hidden)). Sí se puede: \(others)", line: line)
         return nil
     }
 
     @MainActor
     private func waitFor(_ label: String, in app: XCUIApplication, line: UInt = #line) {
-        let element = find(label, in: app)
-        XCTAssertNotNil(element, "No aparece «\(label)»", line: line)
+        _ = find(label, in: app, line: line)
     }
 
     @MainActor
-    private func tap(_ label: String, in app: XCUIApplication, line: UInt = #line) {
-        if let element = find(label, in: app) { return element.tap() }
-        let others = app.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.label }
-        XCTFail("No está «\(label)». Se pueden tocar: \(others.joined(separator: ", "))", line: line)
+    private func tap(_ label: String, scrolling: Bool = false, in app: XCUIApplication, line: UInt = #line) {
+        find(label, scrolling: scrolling, in: app, line: line)?.tap()
     }
 
-    /// Un campo de texto del formulario. El de varias líneas es de otro tipo.
+    /// Desliza lento hacia arriba, con el dedo puesto primero sobre `label`.
     @MainActor
-    private func field(_ label: String, in app: XCUIApplication) -> XCUIElement {
-        let oneLine = app.textFields[label]
-        return oneLine.exists ? oneLine : app.textViews[label]
+    private func scroll(from label: String, in app: XCUIApplication, line: UInt = #line) {
+        guard let element = find(label, in: app, line: line) else { return }
+        let finger = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = finger.withOffset(CGVector(dx: 0, dy: -200))
+        finger.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
+    }
+
+    /// Escribe en un campo del formulario.
+    @MainActor
+    private func write(_ text: String, into label: String, in app: XCUIApplication, line: UInt = #line) {
+        // El tipo de los campos varía con la versión de iOS. La vista previa de una tarjeta nueva también dice "Título"
+        let notFields = [XCUIElement.ElementType.button, .staticText].map { $0.rawValue }
+        let field = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND NOT (elementType IN %@)", label, notFields)).firstMatch
+        guard field.waitForExistence(timeout: 10) else {
+            let fields = (app.textFields.allElementsBoundByIndex + app.textViews.allElementsBoundByIndex)
+                .map { "\($0.elementType.rawValue) «\($0.label)»" }.joined(separator: ", ")
+            return XCTFail("\(device): no está el campo «\(label)». Hay: \(fields)", line: line)
+        }
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        app.typeText(text)
     }
 }
