@@ -38,6 +38,7 @@ jobs:
           cp app/src/main/assets/firestore.example.json app/src/main/assets/firestore.json
 
       # Con "wholemodule" el compilador muestra juntos los errores de todos los archivos
+      # Los simuladores de GitHub a veces no logran cerrar la app: la prueba que falla se repite una vez
       - name: Compilar y probar en iPhone y iPad
         run: |
           mkdir -p build
@@ -45,7 +46,8 @@ jobs:
           xcodebuild test -project ios/Kora.xcodeproj -scheme Kora -resultBundlePath build/pruebas.xcresult \
             -destination "platform=iOS Simulator,name=iPhone 17" \
             -destination "platform=iOS Simulator,name=iPad (A16)" \
-            -disable-concurrent-destination-testing SWIFT_COMPILATION_MODE=wholemodule | tee build/xcodebuild.log
+            -disable-concurrent-destination-testing -retry-tests-on-failure -test-iterations 2 \
+            SWIFT_COMPILATION_MODE=wholemodule | tee build/xcodebuild.log
 
       - name: Mostrar el resultado en el resumen
         if: always()

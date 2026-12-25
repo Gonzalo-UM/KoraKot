@@ -17,14 +17,14 @@ struct MainView: View {
     var body: some View {
         ZStack {
             SceneBackground(scene: model.settings.scene)
-            pages.accessibilityHidden(router.isMenuOpen)
+            pages.hiddenFromAccessibility(router.isMenuOpen)
             Foreground()
             if showsPhrase {
                 PhraseBar()
                     .padding(.bottom, 10)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.opacity)
-                    .accessibilityHidden(router.isMenuOpen)
+                    .hiddenFromAccessibility(router.isMenuOpen)
             }
             if router.isMenuOpen {
                 Color.black.opacity(0.5)
@@ -88,6 +88,14 @@ private struct PageVisibility: ViewModifier {
             .environment(\.isAnimated, isAnimated && isOnTop)
             .opacity(isOnTop ? 1 : 0)
             .allowsHitTesting(isOnTop)
-            .accessibilityHidden(!isOnTop)
+            .hiddenFromAccessibility(!isOnTop)
+    }
+}
+
+private extension View {
+    /// Esconde toda una pantalla de VoiceOver y de Control por Botón. Necesita su propio contenedor: sin él, el
+    /// `false` llega a cada elemento y vuelve a mostrar lo que la pantalla esconde por dentro.
+    func hiddenFromAccessibility(_ isHidden: Bool) -> some View {
+        accessibilityElement(children: .contain).accessibilityHidden(isHidden)
     }
 }
