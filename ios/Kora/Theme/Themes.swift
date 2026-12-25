@@ -214,7 +214,7 @@ extension KoraTheme {
         pair: Pair(
             big: "pa_grande", bigHeight: 60, baby: "pa_cria", babyHeight: 46
         ),
-        walker: Walker(image: "pa_andante", width: 104),
+        walker: Walker(image: "pa_andante", width: 118),
         flyer: Flyer(image: "pa_volador", width: 60, height: 0.34, style: .swim),
         frames: ["juncos", "nenufares"],
         backgrounds: ["lirios", "charca"]
@@ -239,7 +239,7 @@ extension KoraTheme {
         pair: Pair(
             big: "sa_grande", bigHeight: 57, baby: "sa_cria", babyHeight: 47
         ),
-        walker: Walker(image: "sa_andante", width: 98),
+        walker: Walker(image: "sa_andante", width: 104),
         flyer: Flyer(image: "sa_volador", width: 66, height: 0.26),
         frames: ["acacias", "cebra"],
         backgrounds: ["huellas", "pastizal"]
@@ -264,7 +264,7 @@ extension KoraTheme {
         pair: Pair(
             big: "pr_grande", bigHeight: 60, baby: "pr_cria", babyHeight: 46
         ),
-        walker: Walker(image: "pr_andante", width: 90),
+        walker: Walker(image: "pr_andante", width: 84),
         flyer: Flyer(image: "pr_volador", width: 56, height: 0.34, style: .swim),
         frames: ["margaritas", "amapolas"],
         backgrounds: ["florecitas", "prado"]
@@ -288,10 +288,10 @@ extension KoraTheme {
         leftPlants: "mo_plantas_izq",
         rightPlants: "mo_plantas_der",
         pair: Pair(
-            big: "mo_grande", bigHeight: 62, baby: "mo_cria", babyHeight: 48
+            big: "mo_grande", bigHeight: 66, baby: "mo_cria", babyHeight: 52
         ),
-        walker: Walker(image: "mo_andante", width: 82),
-        flyer: Flyer(image: "mo_volador", width: 68, height: 0.22),
+        walker: Walker(image: "mo_andante", width: 90),
+        flyer: Flyer(image: "mo_volador", width: 58, height: 0.22),
         frames: ["cumbres", "lupinos"],
         backgrounds: ["nubecitas", "cordillera"]
     )
@@ -338,9 +338,9 @@ extension KoraTheme {
         leftPlants: "vo_plantas_izq",
         rightPlants: "vo_plantas_der",
         pair: Pair(
-            big: "vo_grande", bigHeight: 62, baby: "vo_cria", babyHeight: 47
+            big: "vo_grande", bigHeight: 56, baby: "vo_cria", babyHeight: 43, offset: -18
         ),
-        walker: Walker(image: "vo_andante", width: 94),
+        walker: Walker(image: "vo_andante", width: 108),
         flyer: Flyer(image: "vo_volador", width: 66, height: 0.26),
         frames: ["lava", "fuego"],
         backgrounds: ["chispas", "volcanes"]
@@ -391,7 +391,7 @@ extension KoraTheme {
         pair: Pair(
             big: "ri_grande", bigHeight: 62, baby: "ri_cria", babyHeight: 48
         ),
-        walker: Walker(image: "ri_andante", width: 100),
+        walker: Walker(image: "ri_andante", width: 110),
         flyer: Flyer(image: "ri_volador", width: 60, height: 0.28),
         frames: ["sauce", "guijarros"],
         backgrounds: ["gotitas", "orilla"]
