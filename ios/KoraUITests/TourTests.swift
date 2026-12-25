@@ -153,6 +153,8 @@ final class TourTests: XCTestCase {
 
     @MainActor
     private func capture(_ name: String) {
+        // Lo que se espera ya se puede tocar mientras la pantalla termina de entrar
+        Thread.sleep(forTimeInterval: 0.5)
         // Se vuelve a dibujar derecha: en horizontal, la imagen original viene acostada
         let screen = XCUIScreen.main.screenshot().image
         let format = UIGraphicsImageRendererFormat()
