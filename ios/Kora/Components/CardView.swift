@@ -159,7 +159,7 @@ private struct CardContent: View {
                 .overlay { LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom) }
                 .overlay(alignment: .bottom) {
                     HStack(spacing: 0) {
-                        overPhoto("speaker.wave.2.fill")
+                        overPhoto("speaker.wave.2.fill").accessibilityHidden(true)
                         Spacer(minLength: 0)
                         if let actions {
                             Button(action: actions.edit) { overPhoto("pencil") }.accessibilityLabel("Editar")

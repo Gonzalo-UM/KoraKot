@@ -15,10 +15,6 @@ struct HomeScreen: View {
             GeometryReader { space in
                 let title = TitleLayout(theme: theme, space: space)
                 ZStack(alignment: .topLeading) {
-                    // Lo que sube por detrás de la barra no se ve, pero sin esto igual taparía el botón del menú
-                    ArtImage(name: theme.branch.image, width: title.branch.width)
-                        .offset(title.branch.origin)
-                        .allowsHitTesting(false)
                     LogoStage(color: Color(CardColor.vivid(model.settings.logoColor)))
                         .padding(.bottom, 34)
                         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -26,6 +22,13 @@ struct HomeScreen: View {
                     scrollingContent
                     perchedAnimals.offset(title.animals)
                     groundAnimal.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
+                // Puesta de fondo no cambia el ancho del Inicio, aunque en el iPhone sea más ancha que la pantalla
+                .background(alignment: .topLeading) {
+                    ArtImage(name: theme.branch.image, width: title.branch.width)
+                        .offset(title.branch.origin)
+                        // Lo que sube por detrás de la barra no se ve, pero igual taparía el botón del menú
+                        .allowsHitTesting(false)
                 }
             }
         }

@@ -7,22 +7,23 @@ final class TourTests: XCTestCase {
     @MainActor
     func testCards() {
         let app = launch("-quieto")
-        capture(app, "01 Inicio")
+        checkWidth(in: app)
+        capture("01 Inicio")
         tap("¡A jugar!", in: app)
         waitFor("Nueva tarjeta", in: app)
-        capture(app, "02 Tarjetas")
+        capture("02 Tarjetas")
 
         tap("Búho", in: app)
         tap("Pudú", in: app)
         tap("Decir la frase", in: app)
-        capture(app, "03 Frase")
+        capture("03 Frase")
         tap("Borrar la frase", in: app)
 
         tap("Animales", in: app)
         waitFor("Nocturnos", in: app)
         tap("Ver en cuadrícula", in: app)
         waitFor("Ver en lista", in: app)
-        capture(app, "04 Cuadrícula")
+        capture("04 Cuadrícula")
     }
 
     /// Editar una tarjeta con el teclado abierto; después, empezar otra y salir sin guardarla.
@@ -32,13 +33,13 @@ final class TourTests: XCTestCase {
         tap("¡A jugar!", in: app)
         tap("Editar", in: app)
         waitFor("Guardar", in: app)
-        capture(app, "05 Editar")
+        capture("05 Editar")
         write(" Luna", into: "Descripción", in: app)
-        capture(app, "06 Teclado")
+        capture("06 Teclado")
         tap("Guardar", in: app)
         waitFor("Nueva tarjeta", in: app)
-        let edited = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Luna")).firstMatch
-        XCTAssertTrue(edited.waitForExistence(timeout: 10), "\(device): no se guardó la descripción")
+        let edited = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Vuela de noche Luna")).firstMatch
+        XCTAssertTrue(edited.waitForExistence(timeout: 10), "\(device): no se guardó lo escrito al final de la descripción")
 
         tap("Nueva tarjeta", in: app)
         waitFor("Guardar", in: app)
@@ -54,21 +55,21 @@ final class TourTests: XCTestCase {
         let app = launch("-quieto")
         tap("Abrir menú", in: app)
         waitFor("Configuración", in: app)
-        capture(app, "07 Menú")
+        capture("07 Menú")
         tap("Configuración", in: app)
         tap("Tema", in: app)
         tap("Océano", scrolling: true, in: app)
-        capture(app, "08 Configuración")
+        capture("08 Configuración")
         tap("Parámetros", in: app)
         tap("Borde de la tarjeta", scrolling: true, in: app)
         tap("Conchas", scrolling: true, in: app)
-        capture(app, "09 Parámetros")
+        capture("09 Parámetros")
 
         tap("Abrir menú", in: app)
         tap("Cerrar sesión", in: app)
         tap("Sí, salir", in: app)
         waitFor("Entrar", in: app)
-        capture(app, "10 Entrar")
+        capture("10 Entrar")
         XCTAssertTrue(app.textFields["Correo"].exists, "\(device): el campo del correo no dice su nombre")
     }
 
@@ -87,7 +88,7 @@ final class TourTests: XCTestCase {
             tap(theme, scrolling: true, in: app)
             tap("Volver", in: app)
             waitFor("¡A jugar!", in: app)
-            capture(app, "Tema \(theme)")
+            capture("Tema \(theme)")
         }
     }
 
@@ -101,12 +102,13 @@ final class TourTests: XCTestCase {
         // En horizontal, el menú no cabe entero en el iPhone
         XCUIDevice.shared.orientation = .landscapeLeft
         waitFor("Abrir menú", in: app)
-        capture(app, "11 Horizontal")
+        checkWidth(in: app)
+        capture("11 Horizontal")
         tap("Abrir menú", in: app)
         scroll(from: "Configuración", in: app)
         scroll(from: "Animales", in: app)
         waitFor("Frases", in: app)
-        capture(app, "12 Menú horizontal")
+        capture("12 Menú horizontal")
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
         waitFor("Abrir menú", in: app)
@@ -117,7 +119,7 @@ final class TourTests: XCTestCase {
         tap("Cambiar el ícono", in: app)
         scroll(from: "🐶", in: app)
         waitFor("🍎", in: app)
-        capture(app, "13 Íconos")
+        capture("13 Íconos")
         tap("🍎", in: app)
         waitFor("Cerrar sesión", in: app)
     }
@@ -127,7 +129,7 @@ final class TourTests: XCTestCase {
     func testAnimations() {
         let app = launch()
         app.swipeUp()
-        capture(app, "Animaciones")
+        capture("Animaciones")
         app.swipeDown()
         tap("¡A jugar!", in: app)
         waitFor("Nueva tarjeta", in: app)
@@ -143,23 +145,37 @@ final class TourTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        let pages = ProcessInfo.processInfo.environment["PAGINAS"] ?? "0"
-        app.launchArguments = ["-paginas", pages, "-demo"] + arguments
+        app.launchArguments = ["-demo"] + arguments
         app.launch()
         XCTAssertTrue(app.buttons["¡A jugar!"].waitForExistence(timeout: 60), "\(device): no abre el Inicio")
         return app
     }
 
     @MainActor
-    private func capture(_ app: XCUIApplication, _ name: String) {
-        let capture = XCTAttachment(screenshot: app.screenshot())
+    private func capture(_ name: String) {
+        // Se vuelve a dibujar derecha: en horizontal, la imagen original viene acostada
+        let screen = XCUIScreen.main.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screen.scale
+        format.preferredRange = .standard
+        let data = UIGraphicsImageRenderer(size: screen.size, format: format).pngData { _ in screen.draw(at: .zero) }
+        let capture = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
         capture.name = name
         capture.lifetime = .keepAlways
         add(capture)
     }
 
-    /// Lo que termina con `label` ("Tema" encuentra "✨ Tema"). Puede haber varios: las pantallas que quedan detrás
-    /// tienen botones con los mismos nombres.
+    /// El Inicio queda centrado: algo más ancho que la pantalla correría los botones hacia un lado.
+    @MainActor
+    private func checkWidth(in app: XCUIApplication, line: UInt = #line) {
+        let screen = app.frame, button = app.buttons["Crear tarjeta"].frame
+        XCTAssertEqual(
+            button.minX - screen.minX, screen.maxX - button.maxX, accuracy: 2,
+            "\(device): los botones del Inicio no quedan centrados", line: line
+        )
+    }
+
+    /// Lo que termina con `label` ("Tema" encuentra "✨ Tema"). Puede haber varios, como el "Editar" de cada tarjeta.
     @MainActor
     private func matches(_ label: String, in app: XCUIApplication) -> [XCUIElement] {
         let hasLabel = NSPredicate(format: "label ENDSWITH %@", label)

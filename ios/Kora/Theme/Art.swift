@@ -50,11 +50,13 @@ struct ArtImage: View {
     var height: CGFloat?
 
     var body: some View {
+        let aspect = Art.aspect(name)
         Image(art: name)
             .resizable()
             .interpolation(.high)
             .scaledToFit()
-            .frame(width: width, height: height)
+            // Con los dos lados fijos no se achica donde el espacio es bajo, como en el iPhone en horizontal
+            .frame(width: width ?? height.map { $0 * aspect }, height: height ?? width.map { $0 / aspect })
             .accessibilityHidden(true)
     }
 }

@@ -23,6 +23,15 @@ struct TextBox: View {
             try? await Task.sleep(for: .milliseconds(450))
             isFocused = true
         }
+        // Al tocar uno de varias líneas, iOS deja el cursor antes del texto: se pasa al final
+        .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification)) { event in
+            guard isMultiline, let field = event.object as? UITextView else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(100))
+                guard field.selectedRange == NSRange(location: 0, length: 0) else { return }
+                field.selectedRange.location = field.text.utf16.count
+            }
+        }
     }
 }
 

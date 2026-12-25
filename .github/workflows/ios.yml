@@ -1,4 +1,4 @@
-# Compila Kora para iPhone y iPad en un Mac de GitHub, corre sus pruebas y saca capturas de sus pantallas.
+# Compila Kora en los Mac de GitHub, corre sus pruebas en varios aparatos a la vez y saca capturas de sus pantallas.
 # Con "Run workflow" arma además Kora.ipa, si el repositorio tiene el secreto FIRESTORE_JSON (ver README).
 name: iOS
 
@@ -27,20 +27,17 @@ concurrency:
 
 jobs:
   pruebas:
-    runs-on: macos-26
-    timeout-minutes: 60
-    # Diagnóstico: compara varias formas de esconder las pantallas de atrás
+    name: ${{ matrix.aparato }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { paginas: 0, solo: "-only-testing:KoraUITests/PagesTests" }
-          - { paginas: 1, solo: "-only-testing:KoraUITests" }
-          - { paginas: 2, solo: "-only-testing:KoraUITests" }
-          - { paginas: 3, solo: "" }
-          - { paginas: 4, solo: "-only-testing:KoraUITests" }
-          - { paginas: 5, solo: "-only-testing:KoraUITests/PagesTests" }
-          - { paginas: 6, solo: "-only-testing:KoraUITests/PagesTests" }
+          - { aparato: iPhone 17, ios: latest, mac: macos-26 }
+          - { aparato: iPad (A16), ios: latest, mac: macos-26 }
+          # El iPhone más chico, con un iOS y un Xcode anteriores
+          - { aparato: iPhone SE (3rd generation), ios: "18.6", mac: macos-15 }
     steps:
       - uses: actions/checkout@v7
 
@@ -51,16 +48,13 @@ jobs:
 
       # Con "wholemodule" el compilador muestra juntos los errores de todos los archivos
       # Los simuladores de GitHub a veces no logran cerrar la app: la prueba que falla se repite una vez
-      - name: Compilar y probar en iPhone y iPad
-        env:
-          TEST_RUNNER_PAGINAS: ${{ matrix.paginas }}
+      - name: Compilar y probar
         run: |
-          mkdir -p build /tmp/kora
+          mkdir -p build
           set -o pipefail
           xcodebuild test -project ios/Kora.xcodeproj -scheme Kora -resultBundlePath build/pruebas.xcresult \
-            -destination "platform=iOS Simulator,name=iPhone 17" \
-            -destination "platform=iOS Simulator,name=iPad (A16)" \
-            -disable-concurrent-destination-testing -retry-tests-on-failure -test-iterations 2 ${{ matrix.solo }} \
+            -destination "platform=iOS Simulator,name=${{ matrix.aparato }},OS=${{ matrix.ios }}" \
+            -retry-tests-on-failure -test-iterations 2 \
             SWIFT_COMPILATION_MODE=wholemodule | tee build/xcodebuild.log
 
       - name: Mostrar el resultado en el resumen
@@ -70,15 +64,7 @@ jobs:
           grep -hE "error:|Fatal error" build/xcodebuild.log | sed "s|$PWD/||g" | sort -u | head -60 |
             awk '{ text = text $0 "%0A" } NR % 6 == 0 { print "::error::" text; text = "" } END { if (text) print "::error::" text }'
           xcrun xcresulttool get test-results summary --path build/pruebas.xcresult |
-            jq -r '"::notice::Pruebas bien: \(.passedTests). Con error: \(.failedTests).",
-              (.devicesAndConfigurations[]? | "::notice::\(.device.deviceName): \(.passedTests) bien, \(.failedTests) con error.")'
-
-      - name: Mostrar el diagnóstico
-        if: always()
-        continue-on-error: true
-        run: |
-          grep -hoE "DIAG .*" build/xcodebuild.log | awk '!seen[$0]++ { text = text "%0A" $0 } END { print "::notice::" text }'
-          tail -n +1 /tmp/kora/*.txt
+            jq -r '"::notice::Pruebas bien: \(.passedTests). Con error: \(.failedTests)."'
 
       - name: Sacar las capturas
         if: always()
@@ -86,18 +72,18 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path build/pruebas.xcresult --output-path build/adjuntos
           cd build/adjuntos
+          mkdir -p ../capturas
           # Solo las imágenes: los videos pesan cientos de megas. GitHub no acepta algunos signos en los nombres
-          jq -r '.[].attachments[] | "\(.exportedFileName)\t\(.deviceName)/\(.suggestedHumanReadableName)"' manifest.json |
-            tr '":<>|*?' '_' | grep '\.png$' | while IFS=$'\t' read -r file name; do
-              copy="../capturas/${name%.png}.jpg"
-              mkdir -p "$(dirname "$copy")"
-              sips -Z 1600 -s format jpeg -s formatOptions 80 "$file" --out "$copy" < /dev/null > /dev/null || echo "Sin $name"
+          jq -r '.[].attachments[] | "\(.exportedFileName)\t\(.suggestedHumanReadableName)"' manifest.json |
+            tr '":<>|*?/' '_' | grep '\.png$' | while IFS=$'\t' read -r file name; do
+              sips -Z 1600 -s format jpeg -s formatOptions 80 "$file" --out "../capturas/${name%.png}.jpg" < /dev/null > /dev/null ||
+                echo "Sin $name"
             done
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: capturas-${{ matrix.paginas }}
+          name: capturas ${{ matrix.aparato }}
           path: |
             build/capturas
             build/xcodebuild.log

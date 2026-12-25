@@ -9,6 +9,14 @@ final class Router: ObservableObject {
         /// Formulario de una tarjeta. Sin `card`, crea una nueva.
         case edit(card: String? = nil, category: String, subcategory: String? = nil)
         case settings
+
+        /// Tiene dónde escribir, y no tarjetas para tocar.
+        var isForm: Bool {
+            switch self {
+            case .cards: return false
+            case .edit, .settings: return true
+            }
+        }
     }
 
     struct Page: Identifiable {

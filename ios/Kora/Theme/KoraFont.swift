@@ -68,4 +68,9 @@ extension View {
     func koraFont(_ size: CGFloat, weight: CGFloat = 400, _ font: KoraFont = .baloo) -> some View {
         modifier(KoraFontModifier(size: size, weight: weight, font: font))
     }
+
+    /// Las tarjetas y botones ya son grandes: con letras aún mayores no cabría el texto.
+    func limitedTextSize() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
 }

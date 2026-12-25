@@ -14,8 +14,7 @@ struct KoraApp: App {
                 }
             }
             .preferredColorScheme(.dark)
-            // Las tarjetas y botones ya son grandes: con letras aún mayores no cabría el texto
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .limitedTextSize()
         }
     }
 }

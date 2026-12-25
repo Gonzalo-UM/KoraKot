@@ -18,14 +18,13 @@ struct MainView: View {
     var body: some View {
         ZStack {
             SceneBackground(scene: model.settings.scene)
-            pages.hiddenFromAccessibility(router.isMenuOpen)
+            pages
             Foreground()
             if showsPhrase {
                 PhraseBar()
                     .padding(.bottom, 10)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.opacity)
-                    .hiddenFromAccessibility(router.isMenuOpen)
             }
             if router.isMenuOpen {
                 // El menú se cierra tocando aquí o deslizando hacia la izquierda. Puesto en el menú, ese gesto
@@ -56,30 +55,22 @@ struct MainView: View {
         ZStack {
             layer(HomeScreen(), isOnTop: router.pages.isEmpty)
             ForEach(router.pages) { page in
-                layer(screen(for: page.route), isOnTop: page.id == router.pages.last?.id)
+                layer(screen(for: page.route), isOnTop: page.id == router.pages.last?.id, usesKeyboard: page.route.isForm)
                     .transition(reducesMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
             }
         }
     }
 
-    @ViewBuilder
-    private func layer<Content: View>(_ content: Content, isOnTop: Bool) -> some View {
-        if PageVariant.current == 3 {
-            PageHost(isOnTop: isOnTop, isReadable: !router.isMenuOpen, content: withValues(content, isOnTop: isOnTop))
-                .ignoresSafeArea()
-        } else {
-            content.modifier(PageVisibility(isOnTop: isOnTop))
-        }
-    }
-
-    /// Lo que una pantalla toma de las de afuera. No le llega solo: tiene su propio controlador.
-    private func withValues<Content: View>(_ content: Content, isOnTop: Bool) -> some View {
-        content
+    private func layer<Content: View>(_ content: Content, isOnTop: Bool, usesKeyboard: Bool = false) -> some View {
+        // Lo que una pantalla toma de las de afuera no le llega solo, porque tiene su propio controlador
+        let page = content
             .environment(\.theme, .named(model.settings.theme))
             .environment(\.isAnimated, isAnimated && isOnTop)
             .environmentObject(model)
             .environmentObject(router)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .limitedTextSize()
+        return PageHost(isOnTop: isOnTop, isReadable: !router.isMenuOpen, usesKeyboard: usesKeyboard, content: page)
+            .ignoresSafeArea()
     }
 
     @ViewBuilder
@@ -94,49 +85,8 @@ struct MainView: View {
         }
     }
 
-    /// La barra de frases sale en las pantallas donde hay tarjetas para tocar.
+    /// La barra de frases sale en las pantallas donde hay tarjetas para tocar. Detrás del menú no: VoiceOver la leería.
     private var showsPhrase: Bool {
-        guard !model.phrase.isEmpty else { return false }
-        switch router.top {
-        case nil, .cards: return true
-        case .edit, .settings: return false
-        }
-    }
-}
-
-private struct PageVisibility: ViewModifier {
-    let isOnTop: Bool
-    @Environment(\.isAnimated) private var isAnimated
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.isAnimated, isAnimated && isOnTop)
-            .opacity(isOnTop ? 1 : 0)
-            .allowsHitTesting(isOnTop)
-            .hiddenFromAccessibility(!isOnTop)
-    }
-}
-
-private extension View {
-    /// Esconde toda una pantalla de VoiceOver y de Control por Botón. Necesita su propio contenedor: sin él, el
-    /// `false` llega a cada elemento y vuelve a mostrar lo que la pantalla esconde por dentro.
-    @ViewBuilder
-    func hiddenFromAccessibility(_ isHidden: Bool) -> some View {
-        switch PageVariant.current {
-        case 1:
-            if #available(iOS 18.0, *) { accessibilityHidden(true, isEnabled: isHidden) } else { self }
-        case 2, 3:
-            self
-        case 4:
-            accessibilityElement(children: isHidden ? .ignore : .contain).accessibilityHidden(isHidden)
-        case 6:
-            if #available(iOS 17.0, *) {
-                accessibilityElement(children: .contain).contentShape(.accessibility, Rectangle()).accessibilityHidden(isHidden)
-            } else {
-                self
-            }
-        default:
-            accessibilityElement(children: .contain).accessibilityHidden(isHidden)
-        }
+        !model.phrase.isEmpty && !router.isMenuOpen && router.top?.isForm != true
     }
 }

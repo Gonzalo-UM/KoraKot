@@ -21,6 +21,9 @@ struct PhraseBar: View {
                     }
                 }
                 // Siempre a la vista la última palabra
+                .onAppear {
+                    if let last = model.phrase.last?.id { row.scrollTo(last, anchor: .trailing) }
+                }
                 .onChange(of: model.phrase.last?.id) { last in
                     guard let last else { return }
                     withAnimation { row.scrollTo(last, anchor: .trailing) }
