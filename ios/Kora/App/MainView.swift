@@ -40,6 +40,7 @@ struct MainView: View {
                     .transition(reducesMotion ? .opacity : .move(edge: .leading))
             }
         }
+        .sheet(isPresented: $router.isChoosingTheme) { ThemeGallery() }
         .environment(\.theme, .named(model.settings.theme))
         .environment(\.isAnimated, isAnimated)
         .environmentObject(model)

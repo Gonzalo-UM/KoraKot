@@ -27,6 +27,8 @@ final class Router: ObservableObject {
     /// Pantallas abiertas, la de más arriba al final. Vacío = Inicio.
     @Published private(set) var pages: [Page] = []
     @Published private(set) var isMenuOpen = false
+    /// La galería de temas, encima de todo.
+    @Published var isChoosingTheme = false
 
     var top: Route? { pages.last?.route }
 
@@ -54,5 +56,10 @@ final class Router: ObservableObject {
 
     func setMenu(open isOpen: Bool) {
         withAnimation(.easeOut(duration: 0.25)) { isMenuOpen = isOpen }
+    }
+
+    func chooseTheme() {
+        setMenu(open: false)
+        isChoosingTheme = true
     }
 }

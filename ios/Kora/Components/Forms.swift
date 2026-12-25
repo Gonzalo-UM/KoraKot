@@ -111,26 +111,66 @@ struct FoldingPanel<Content: View>: View {
                     .padding([.horizontal, .bottom], 16)
             }
         }
-        .panel(theme.panel)
-        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.1)) }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .modifier(SettingsPanel())
     }
 
     private var header: some View {
         HStack {
             Text(title).koraFont(18, weight: 800).foregroundStyle(theme.accent)
             Spacer()
-            if !isFixed {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Color.ink.opacity(0.7))
-                    .rotationEffect(.degrees(isOpen ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
+            if !isFixed { PanelArrow(symbol: "chevron.down").rotationEffect(.degrees(isOpen ? 180 : 0)) }
         }
         .padding(16)
         .contentShape(Rectangle())
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Recuadro de Configuración que se elige en otra parte. Dice a la derecha lo que está puesto.
+struct ChoicePanel: View {
+    let title: String
+    let choice: String
+    let open: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: open) {
+            HStack {
+                Text(title).koraFont(18, weight: 800).foregroundStyle(theme.accent)
+                Spacer()
+                Text(choice).koraFont(15, weight: 700, .system).foregroundStyle(Color.ink.opacity(0.75))
+                PanelArrow(symbol: "chevron.right")
+            }
+            .padding(16)
+            .modifier(SettingsPanel())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(choice)
+    }
+}
+
+private struct SettingsPanel: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        content
+            .background(theme.panel)
+            .overlay { shape.strokeBorder(.white.opacity(0.1)) }
+            .clipShape(shape)
+    }
+}
+
+private struct PanelArrow: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(Color.ink.opacity(0.7))
+            .accessibilityHidden(true)
     }
 }
 

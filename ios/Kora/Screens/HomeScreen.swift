@@ -31,6 +31,8 @@ struct HomeScreen: View {
                         .allowsHitTesting(false)
                 }
             }
+        } actions: {
+            ThemesButton()
         }
         .onAppear { recentIDs = model.recents }
         .onChange(of: model.recents) { recents in

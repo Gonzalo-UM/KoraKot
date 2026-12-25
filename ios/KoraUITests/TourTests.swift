@@ -66,6 +66,9 @@ final class TourTests: XCTestCase {
         capture("09 Parámetros")
 
         tap("Abrir menú", in: app)
+        tap("Temas", in: app)
+        tap("Bosque", in: app)
+        tap("Abrir menú", in: app)
         tap("Cerrar sesión", in: app)
         tap("Sí, salir", in: app)
         waitFor("Entrar", in: app)
@@ -73,7 +76,7 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.textFields["Correo"].exists, "\(device): el campo del correo no dice su nombre")
     }
 
-    /// El Inicio con cada tema.
+    /// El Inicio con cada tema. La galería los muestra todos sin deslizar.
     @MainActor
     func testThemes() {
         let themes = [
@@ -81,12 +84,13 @@ final class TourTests: XCTestCase {
             "Alta montaña", "Cuevas", "Volcán", "Arrecife", "Ríos y lagos",
         ]
         let app = launch("-quieto")
+        tap("Temas", in: app)
+        waitFor("Ríos y lagos", in: app)
+        capture("14 Temas")
+        tap("Cerrar", in: app)
         for theme in themes {
-            tap("Abrir menú", in: app)
-            tap("Configuración", in: app)
-            tap("Tema", in: app)
-            tap(theme, scrolling: true, in: app)
-            tap("Volver", in: app)
+            tap("Temas", in: app)
+            tap(theme, in: app)
             waitFor("¡A jugar!", in: app)
             capture("Tema \(theme)")
         }
@@ -104,6 +108,10 @@ final class TourTests: XCTestCase {
         waitFor("Abrir menú", in: app)
         checkWidth(in: app)
         capture("11 Horizontal")
+        tap("Temas", in: app)
+        waitFor("Ríos y lagos", in: app)
+        capture("15 Temas horizontal")
+        tap("Cerrar", in: app)
         tap("Abrir menú", in: app)
         scroll(from: "Configuración", in: app)
         scroll(from: "Animales", in: app)

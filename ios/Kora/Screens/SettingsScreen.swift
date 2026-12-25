@@ -42,6 +42,7 @@ struct SettingsScreen: View {
 
 private struct AccountSettings: View {
     @EnvironmentObject private var model: UserModel
+    @EnvironmentObject private var router: Router
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -50,7 +51,7 @@ private struct AccountSettings: View {
             Hint(text: "Este nombre es el que se saluda en el inicio.")
         }
         FoldingPanel(title: "🖌️ Logo") { logo }
-        FoldingPanel(title: "✨ Tema") { themes }
+        ChoicePanel(title: "✨ Tema", choice: theme.name) { router.chooseTheme() }
         if theme.scenes.count > 1 {
             FoldingPanel(title: "🌲 Fondo de la app") { scenes }
         }
@@ -102,21 +103,9 @@ private struct AccountSettings: View {
     }
 
     @ViewBuilder
-    private var themes: some View {
-        Hint(text: "Cambia el estilo de toda la app: fondo, animales, colores, bordes y fondos de las tarjetas.")
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 12, alignment: .top)], spacing: 14) {
-            ForEach(KoraTheme.all) { choice in
-                Thumbnail(image: choice.preview, name: choice.name, isSelected: choice.id == theme.id) {
-                    model.settings.use(choice)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
     private var scenes: some View {
         Hint(text: "Elige el bosque que se ve detrás de toda la app.")
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 12, alignment: .top)], spacing: 14) {
+        ThumbnailGrid {
             ForEach(theme.scenes.indices, id: \.self) { index in
                 let scene = theme.scenes[index]
                 Thumbnail(image: scene.thumbnail, name: scene.name, isSelected: index == model.settings.scene) {
@@ -124,38 +113,6 @@ private struct AccountSettings: View {
                 }
             }
         }
-    }
-}
-
-/// Miniatura de un tema o de un fondo, con su nombre debajo.
-private struct Thumbnail: View {
-    let image: String
-    let name: String
-    let isSelected: Bool
-    let select: () -> Void
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        Button(action: select) {
-            VStack(spacing: 6) {
-                Color.clear
-                    .frame(height: 96)
-                    .overlay { Image(art: image).resizable().scaledToFill() }
-                    .clipShape(shape)
-                    .overlay {
-                        shape.strokeBorder(isSelected ? theme.accent : .white.opacity(0.25), lineWidth: isSelected ? 4 : 1)
-                    }
-                Text(name)
-                    .koraFont(14, weight: 700, .system)
-                    .foregroundStyle(isSelected ? theme.accentSoft : Color.ink.opacity(0.8))
-                    .multilineTextAlignment(.center)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 

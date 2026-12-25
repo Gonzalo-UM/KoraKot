@@ -55,6 +55,7 @@ struct MenuDrawer: View {
                 account
                 option("🏠  Inicio") { router.open(nil) }
                 option("➕  Crear Card") { router.open(.edit(category: CardCategory.all.id)) }
+                option("🎨  Temas") { router.chooseTheme() }
                 option("⚙️  Configuración") { router.open(.settings) }
                 option("🚪  Cerrar sesión") { isSigningOut = true }
                 Text("Cards")
