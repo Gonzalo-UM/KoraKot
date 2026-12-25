@@ -78,7 +78,8 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          grep -hE "error:|Fatal error" build/xcodebuild.log | sed "s|$PWD/||g" | sort -u | head -60 |
+          # Las líneas "Kora[…]" son avisos del sistema mientras corre la app, no fallas
+          grep -hE "error:|Fatal error" build/xcodebuild.log | grep -vE "Kora\[[0-9]+:" | sed "s|$PWD/||g" | sort -u | head -60 |
             awk '{ text = text $0 "%0A" } NR % 6 == 0 { print "::error::" text; text = "" } END { if (text) print "::error::" text }'
           xcrun xcresulttool get test-results summary --path build/pruebas.xcresult |
             jq -r '"::notice::Pruebas bien: \(.passedTests). Con error: \(.failedTests)."'
