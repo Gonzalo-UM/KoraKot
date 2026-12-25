@@ -13,6 +13,7 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     private var isActive: Bool { scenePhase == .active }
+    private var isAnimated: Bool { model.settings.animations && !reducesMotion && isActive && !router.isMenuOpen }
 
     var body: some View {
         ZStack {
@@ -41,7 +42,7 @@ struct MainView: View {
             }
         }
         .environment(\.theme, .named(model.settings.theme))
-        .environment(\.isAnimated, model.settings.animations && !reducesMotion && isActive && !router.isMenuOpen)
+        .environment(\.isAnimated, isAnimated)
         .environmentObject(model)
         .environmentObject(router)
         // Se repite con cada cambio y cada vez que se vuelve a la app
@@ -53,13 +54,32 @@ struct MainView: View {
     /// El Inicio y las pantallas abiertas encima. Solo se ve la de más arriba; las otras conservan su estado.
     private var pages: some View {
         ZStack {
-            HomeScreen().modifier(PageVisibility(isOnTop: router.pages.isEmpty))
+            layer(HomeScreen(), isOnTop: router.pages.isEmpty)
             ForEach(router.pages) { page in
-                screen(for: page.route)
-                    .modifier(PageVisibility(isOnTop: page.id == router.pages.last?.id))
+                layer(screen(for: page.route), isOnTop: page.id == router.pages.last?.id)
                     .transition(reducesMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
             }
         }
+    }
+
+    @ViewBuilder
+    private func layer<Content: View>(_ content: Content, isOnTop: Bool) -> some View {
+        if PageVariant.current == 3 {
+            PageHost(isOnTop: isOnTop, isReadable: !router.isMenuOpen, content: withValues(content, isOnTop: isOnTop))
+                .ignoresSafeArea()
+        } else {
+            content.modifier(PageVisibility(isOnTop: isOnTop))
+        }
+    }
+
+    /// Lo que una pantalla toma de las de afuera. No le llega solo: tiene su propio controlador.
+    private func withValues<Content: View>(_ content: Content, isOnTop: Bool) -> some View {
+        content
+            .environment(\.theme, .named(model.settings.theme))
+            .environment(\.isAnimated, isAnimated && isOnTop)
+            .environmentObject(model)
+            .environmentObject(router)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     @ViewBuilder
@@ -100,7 +120,23 @@ private struct PageVisibility: ViewModifier {
 private extension View {
     /// Esconde toda una pantalla de VoiceOver y de Control por Botón. Necesita su propio contenedor: sin él, el
     /// `false` llega a cada elemento y vuelve a mostrar lo que la pantalla esconde por dentro.
+    @ViewBuilder
     func hiddenFromAccessibility(_ isHidden: Bool) -> some View {
-        accessibilityElement(children: .contain).accessibilityHidden(isHidden)
+        switch PageVariant.current {
+        case 1:
+            if #available(iOS 18.0, *) { accessibilityHidden(true, isEnabled: isHidden) } else { self }
+        case 2, 3:
+            self
+        case 4:
+            accessibilityElement(children: isHidden ? .ignore : .contain).accessibilityHidden(isHidden)
+        case 6:
+            if #available(iOS 17.0, *) {
+                accessibilityElement(children: .contain).contentShape(.accessibility, Rectangle()).accessibilityHidden(isHidden)
+            } else {
+                self
+            }
+        default:
+            accessibilityElement(children: .contain).accessibilityHidden(isHidden)
+        }
     }
 }

@@ -91,6 +91,7 @@ struct LoginScreen: View {
         if isCreating {
             FieldFrame(label: "Tu nombre", isFocused: focus == .name) {
                 TextField("Tu nombre", text: $name, prompt: Text(""))
+                    .accessibilityLabel("Tu nombre")
                     .textContentType(.name)
                     .submitLabel(.next)
                     .focused($focus, equals: .name)
@@ -99,6 +100,7 @@ struct LoginScreen: View {
         }
         FieldFrame(label: "Correo", isFocused: focus == .email) {
             TextField("Correo", text: $email, prompt: Text(""))
+                .accessibilityLabel("Correo")
                 .textContentType(.username)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
@@ -118,6 +120,7 @@ struct LoginScreen: View {
                         SecureField("Contraseña", text: $password, prompt: Text(""))
                     }
                 }
+                .accessibilityLabel("Contraseña")
                 .textContentType(isCreating ? .newPassword : .password)
                 .submitLabel(.go)
                 .focused($focus, equals: .password)

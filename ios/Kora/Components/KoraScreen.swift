@@ -28,6 +28,10 @@ struct KoraScreen<Content: View, Actions: View>: View {
     }
 
     var body: some View {
+        if PageVariant.current == 5 { page } else { page.accessibilityAction(.escape) { back?() } }
+    }
+
+    private var page: some View {
         VStack(spacing: 0) {
             bar
             content
@@ -35,7 +39,6 @@ struct KoraScreen<Content: View, Actions: View>: View {
                 .clipShape(BelowTop())
                 .overlay(alignment: .leading) { EdgeSwipe { swipeFromEdge() } }
         }
-        .accessibilityAction(.escape) { back?() }
     }
 
     private func swipeFromEdge() {

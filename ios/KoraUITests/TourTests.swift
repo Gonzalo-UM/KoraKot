@@ -143,7 +143,8 @@ final class TourTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-demo"] + arguments
+        let pages = ProcessInfo.processInfo.environment["PAGINAS"] ?? "0"
+        app.launchArguments = ["-paginas", pages, "-demo"] + arguments
         app.launch()
         XCTAssertTrue(app.buttons["¡A jugar!"].waitForExistence(timeout: 60), "\(device): no abre el Inicio")
         return app
@@ -173,11 +174,21 @@ final class TourTests: XCTestCase {
             if scrolling, attempt > 3 { app.swipeUp(velocity: .slow) } else { Thread.sleep(forTimeInterval: 0.5) }
         }
         // Este mensaje se lee en la página de GitHub, sin abrir los registros
-        let hidden = matches(label, in: app).count
-        let buttons = app.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.label }
-        let others = buttons.joined(separator: ", ")
-        XCTFail("\(device): no se puede tocar «\(label)» (hay \(hidden)). Sí se puede: \(others)", line: line)
+        let hidden = matches(label, in: app).map { place($0) }.joined(separator: " y ")
+        let others = app.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { "\($0.label) \(place($0))" }
+        XCTFail(
+            "\(device): no se puede tocar «\(label)» (está en \(hidden)). Sí se puede: \(others.joined(separator: ", "))",
+            line: line
+        )
         return nil
+    }
+
+    /// El recuadro de un elemento: "[izquierda, arriba, ancho, alto]".
+    @MainActor
+    private func place(_ element: XCUIElement) -> String {
+        let frame = element.frame
+        let sides = [frame.minX, frame.minY, frame.width, frame.height].map { $0.isFinite ? "\(Int($0))" : "?" }
+        return "[\(sides.joined(separator: ", "))]"
     }
 
     @MainActor

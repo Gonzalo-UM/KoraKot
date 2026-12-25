@@ -10,6 +10,7 @@ enum Demo {
     static var isOn: Bool { arguments.contains("-demo") }
 
     static func user(voice: KoraVoice) -> UserModel {
+        ReadAloud.start()
         // Siempre parte de cero
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("demo", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
