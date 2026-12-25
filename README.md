@@ -1,60 +1,57 @@
-# Kora — App nativa en Kotlin (Jetpack Compose)
+# Kora — App para Android
 
-Versión nativa para Android de la app Kora, que comparte la **misma base de datos
-Firestore** que la app web (`kora-speech-app`, colecciones `cards` y `categories`).
+Tarjetas con dibujos o fotos que dicen su nombre en voz alta, para aprender palabras y armar
+frases. Es una app nativa en Kotlin con Jetpack Compose.
 
 ## Qué incluye
 
-- Pantalla de inicio (logo + “¡A jugar!”).
-- Categorías (listar, crear) con contador de tarjetas.
-- Tarjetas por categoría: tocar reproduce el título con TTS nativo, editar y eliminar.
-- Crear/editar tarjeta: título, descripción, categoría e imagen (compresa a data URL,
-  igual que la app web, para no usar Firebase Storage).
-- Configuración: nombre de usuario, color del logo, color/diseño/fuente/fondo del card
-  (los ajustes se guardan como instantánea al crear un card nuevo).
-- Fondo “bosque mágico” con resplandores, pinos, estrellas y luciérnagas animadas.
+- Cuentas con correo y contraseña o con Google; cada persona ve solo sus tarjetas.
+- Tarjetas por categoría y subcategoría, con dibujo o foto, diseño, borde, fondo y color.
+- Voz natural en español que funciona sin internet, y barra de frases para juntar palabras.
+- Favoritas y recientes en el Inicio.
+- 14 temas: bosque, océano, desierto, amazonas, ártico, bosque japonés, pantano, sabana, pradera,
+  alta montaña, cuevas, volcán, arrecife, y ríos y lagos.
+- Uso sin internet: se guarda una copia local y los cambios se envían cuando vuelve la conexión.
 
-## Configuración de Firestore
+## Antes de compilar
 
-El archivo `app/src/main/assets/firestore.json` contiene:
+1. **Voz:** `./scripts/fetch-tts-assets.sh` descarga la voz (22 MB) y su motor (50 MB). No se guardan
+   en git.
+2. **Firebase:** copia `app/src/main/assets/firestore.example.json` como `firestore.json` en la
+   misma carpeta y complétalo. Tampoco se guarda en git:
 
-```json
-{
-  "projectId": "kora-speech-app",
-  "apiKey": "<tu-api-key>"
-}
-```
+   | Campo | Para qué |
+   | --- | --- |
+   | `projectId`, `apiKey` | Proyecto de Firebase (obligatorios) |
+   | `googleWebClientId` | Entrar con Google (opcional: sin él, el botón avisa que falta configurarlo) |
 
-- No se versiona (está en `.gitignore`); usa `firestore.example.json` como plantilla.
-- La app usa la **API REST de Firestore** con reglas abiertas, igual que el script
-  `scripts/seed-cards.mjs` del proyecto web. No necesita el SDK de Firebase ni
-  `google-services.json`.
+La app usa las API REST de Firestore y de Firebase Authentication, sin el SDK de Firebase. Las
+reglas de seguridad están en `firestore.rules` y se publican desde la consola de Firebase. La app
+web anterior no inicia sesión, así que con estas reglas no puede leer ni guardar tarjetas.
 
-## Voz natural (Piper offline)
-
-La voz por defecto es **Piper `es_ES-sharvard-medium`** (red neuronal, sin conexión) con dos
-hablantes: mujer (por defecto) y hombre. Se ejecuta con **sherpa-onnx v1.13.8** (Apache-2.0).
-Si el modelo no carga, `KoraTts` usa el TTS de Android; en Configuración también se pueden
-elegir las voces del sistema.
-
-- Los archivos pesan ~140 MB y **no se versionan**. Antes de compilar la primera vez:
-  `./scripts/fetch-tts-assets.sh` (deja el AAR en `app/libs/` y el modelo en `assets/piper/`).
-- **Licencias:** la voz es CC BY 3.0 (Univ. de Edimburgo, dataset SHARVARD): requiere atribución,
-  que se muestra en Configuración. El `espeak-ng-data` que usa Piper para los fonemas es GPL.
+Cada usuario nuevo recibe una copia de las categorías cuyo dueño (`ownerId`) es `base`, con sus
+tarjetas; por ejemplo, Frases.
 
 ## Compilar
 
-Requiere **JDK 21** y **Android SDK** (los mismos del proyecto Capacitor):
+Para Android 6.0 o posterior. Requiere JDK 17 o 21 y el SDK de Android (basta con Android Studio).
 
 ```bash
-cd kotlin
-JAVA_HOME=$HOME/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=$HOME/Android/Sdk ./gradlew assembleDebug
+./gradlew assembleDebug     # para probar
+./gradlew assembleRelease   # optimizada
 ```
 
-El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
+Queda un APK por tipo de procesador en `app/build/outputs/apk/`. Para tablets y teléfonos
+actuales es el `arm64-v8a`.
 
-## Notas
+## Agregar un tema
 
-- `minSdk 23`, `targetSdk 35`, `applicationId com.kora.app` (igual que el APK web).
-- Las imágenes se guardan como data URL en el campo `image` del documento, por lo que
-  las tarjetas creadas desde Android se ven también en la web y viceversa.
+Los dibujos van en `app/src/main/res/drawable-nodpi/` y el tema se escribe en `KoraThemesExtra.kt`
+y `CardDesigns.kt`.
+
+## Voz y licencias
+
+La voz es **Piper `es_ES-sharvard-medium`** (mujer y hombre), que se ejecuta con
+**sherpa-onnx 1.13.8** (Apache-2.0). Si no se puede cargar, Kora usa la voz en español del
+sistema. La voz es CC BY 3.0 (Universidad de Edimburgo, SHARVARD) y exige atribución, que se
+muestra en Configuración. Los datos de `espeak-ng` que usa para los fonemas son GPL.
