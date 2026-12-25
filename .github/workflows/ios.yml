@@ -63,12 +63,17 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          xcrun xcresulttool export attachments --path build/pruebas.xcresult --output-path build/capturas
-          cd build/capturas
+          xcrun xcresulttool export attachments --path build/pruebas.xcresult --output-path build/adjuntos
+          cd build/adjuntos
           jq -r '.[].attachments[] | "\(.exportedFileName)\t\(.deviceName)/\(.suggestedHumanReadableName)"' manifest.json |
             while IFS=$'\t' read -r file name; do
-              mkdir -p "$(dirname "$name")"
-              mv "$file" "$name"
+              copy="../capturas/$name"
+              mkdir -p "$(dirname "$copy")"
+              case "$name" in
+                *.png) sips -Z 1600 -s format jpeg -s formatOptions 80 "$file" --out "${copy%.png}.jpg" < /dev/null > /dev/null ;;
+                *.mp4) ;; # Los videos pesan cientos de megas
+                *) cp "$file" "$copy" ;;
+              esac
             done
 
       - uses: actions/upload-artifact@v7
