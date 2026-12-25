@@ -32,10 +32,12 @@ struct ThemeGallery: View {
     @EnvironmentObject private var model: UserModel
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         KoraSheet(title: "Elige un tema") {
-            ThumbnailGrid {
+            // Con el iPhone de lado hay poca altura: más chicos caben en dos filas
+            ThumbnailGrid(minimum: height == .compact ? 79 : 94) {
                 ForEach(KoraTheme.all) { choice in
                     Thumbnail(image: choice.preview, name: choice.name, isSelected: choice.id == theme.id) {
                         if choice.id != theme.id { model.settings.use(choice) }
@@ -49,10 +51,12 @@ struct ThemeGallery: View {
 
 /// Miniaturas en filas: tres por fila en el iPhone y más donde haya ancho, para que los temas se vean todos juntos.
 struct ThumbnailGrid<Content: View>: View {
+    /// Ancho mínimo de cada una.
+    var minimum: CGFloat = 94
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 12, alignment: .top)], spacing: 12) { content }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 12, alignment: .top)], spacing: 12) { content }
     }
 }
 

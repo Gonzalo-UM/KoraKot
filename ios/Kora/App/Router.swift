@@ -29,6 +29,8 @@ final class Router: ObservableObject {
     @Published private(set) var isMenuOpen = false
     /// La galería de temas, encima de todo.
     @Published var isChoosingTheme = false
+    /// Falta abrir la galería: espera a que el menú termine de cerrarse.
+    private var opensThemesNext = false
 
     var top: Route? { pages.last?.route }
 
@@ -55,11 +57,24 @@ final class Router: ObservableObject {
     }
 
     func setMenu(open isOpen: Bool) {
+        opensThemesNext = false
         withAnimation(.easeOut(duration: 0.25)) { isMenuOpen = isOpen }
     }
 
+    /// Abre la galería de temas. Desde el menú, recién cuando termina de cerrarse: si las dos cosas pasan a la vez, iOS a
+    /// veces no muestra la galería.
     func chooseTheme() {
-        setMenu(open: false)
-        isChoosingTheme = true
+        if isMenuOpen {
+            setMenu(open: false)
+            opensThemesNext = true
+        } else {
+            isChoosingTheme = true
+        }
+    }
+
+    /// El menú ya salió de la pantalla.
+    func menuDidClose() {
+        if opensThemesNext { isChoosingTheme = true }
+        opensThemesNext = false
     }
 }

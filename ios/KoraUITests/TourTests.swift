@@ -76,7 +76,7 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.textFields["Correo"].exists, "\(device): el campo del correo no dice su nombre")
     }
 
-    /// El Inicio con cada tema. La galería los muestra todos sin deslizar.
+    /// El Inicio con cada tema. La galería los muestra todos sin deslizar, y desde el menú se abre siempre.
     @MainActor
     func testThemes() {
         let themes = [
@@ -89,7 +89,8 @@ final class TourTests: XCTestCase {
         capture("14 Temas")
         tap("Cerrar", in: app)
         for theme in themes {
-            tap("Temas", in: app)
+            tap("Abrir menú", in: app)
+            tap("🎨  Temas", in: app)
             tap(theme, in: app)
             waitFor("¡A jugar!", in: app)
             capture("Tema \(theme)")

@@ -37,6 +37,7 @@ struct MainView: View {
                     })
                     .accessibilityHidden(true)
                 MenuDrawer(openCategories: $openCategories, signOut: signOut)
+                    .onDisappear { router.menuDidClose() }
                     .transition(reducesMotion ? .opacity : .move(edge: .leading))
             }
         }
