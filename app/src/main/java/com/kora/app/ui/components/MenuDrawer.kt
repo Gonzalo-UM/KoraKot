@@ -69,6 +69,7 @@ fun MenuDrawer(
     categories: List<Category>,
     subcategories: List<Subcategory>,
     cards: List<Card>?,
+    onThemes: () -> Unit,
     onNavigate: (String) -> Unit,
     onDeleteCategory: (Category) -> Unit,
     onDeleteSubcategory: (Category, Subcategory) -> Unit,
@@ -123,6 +124,7 @@ fun MenuDrawer(
             }
             item(key = "home") { MenuItem("🏠  Inicio") { onNavigate("home") } }
             item(key = "create") { MenuItem("➕  Crear Card") { onNavigate("edit?categoryId=default") } }
+            item(key = "themes") { MenuItem("🎨  Temas", onThemes) }
             item(key = "settings") { MenuItem("⚙️  Configuración") { onNavigate("settings") } }
             item(key = "signout") { MenuItem("🚪  Cerrar sesión") { confirmSignOut = true } }
             item(key = "cards-header") {

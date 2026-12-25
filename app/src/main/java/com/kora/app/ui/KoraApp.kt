@@ -48,6 +48,7 @@ import com.kora.app.ui.components.KoraCritters
 import com.kora.app.ui.components.KoraFrontOverlay
 import com.kora.app.ui.components.KoraMothLayer
 import com.kora.app.ui.components.MenuDrawer
+import com.kora.app.ui.components.ThemeGallery
 import com.kora.app.ui.screens.CardEditScreen
 import com.kora.app.ui.screens.CardsScreen
 import com.kora.app.ui.screens.HomeScreen
@@ -61,6 +62,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kora.app.data.LocalStore
 import com.kora.app.ui.components.PhraseBar
 import com.kora.app.ui.components.sideCutoutPadding
+import com.kora.app.ui.components.withTheme
 
 /** Palabras máximas en la barra de frases. */
 private const val MAX_PHRASE_WORDS = 20
@@ -117,6 +119,7 @@ private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: Fi
         AppRepository(api, session.uid, CardMediaCache(context), LocalStore(context, session.uid))
     }
     var settings by remember { mutableStateOf(settingsStore.load()) }
+    var choosingTheme by remember { mutableStateOf(false) }
 
     DisposableEffect(context) {
         KoraTts.ensure(context)
@@ -202,6 +205,10 @@ private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: Fi
                     categories = menuCategories,
                     subcategories = menuSubcategories,
                     cards = menuCards,
+                    onThemes = {
+                        choosingTheme = true
+                        scope.launch { drawerState.close() }
+                    },
                     onNavigate = { route ->
                         scope.launch {
                             drawerState.close()
@@ -272,6 +279,7 @@ private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: Fi
                     },
                     onCreate = { navController.navigate("edit?categoryId=default") },
                     onMenu = openMenu,
+                    onThemes = { choosingTheme = true },
                     settings = settings,
                     favorites = favoriteIds.mapNotNull { id -> menuCards?.firstOrNull { it.id == id } },
                     recents = recentIds.mapNotNull { id -> menuCards?.firstOrNull { it.id == id } },
@@ -338,8 +346,8 @@ private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: Fi
                     repository = repository,
                     projectId = FirestoreConfigLoader.load(context).projectId,
                     onMenu = openMenu,
+                    onThemes = { choosingTheme = true },
                     onChange = { updated ->
-                        KoraThemes.current = KoraThemes.byKey(updated.theme)
                         settings = updated
                         settingsStore.save(updated)
                     },
@@ -370,5 +378,15 @@ private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: Fi
             }
         }
         }
+        if (choosingTheme) ThemeGallery(
+            onPick = { theme ->
+                if (theme.key != settings.theme) {
+                    KoraThemes.current = theme
+                    settings = settings.withTheme(theme)
+                    settingsStore.save(settings)
+                }
+            },
+            onClose = { choosingTheme = false },
+        )
     }
 }

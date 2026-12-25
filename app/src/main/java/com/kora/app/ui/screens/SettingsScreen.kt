@@ -1,6 +1,5 @@
 package com.kora.app.ui.screens
 
-import com.kora.app.ui.theme.KoraThemeSpec
 import com.kora.app.ui.theme.KoraThemes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,7 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -106,6 +104,7 @@ fun SettingsScreen(
     repository: AppRepository,
     projectId: String,
     onMenu: () -> Unit,
+    onThemes: () -> Unit,
     onChange: (AppSettings) -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
@@ -178,19 +177,12 @@ fun SettingsScreen(
                     PalettePicker(settings.logoColor, vivid = true) { onChange(settings.copy(logoColor = it)) }
                 }
 
-                SectionPanel("✨ Tema") {
-                    Hint("Cambia el estilo de toda la app: fondo, animales, colores, bordes y fondos de las tarjetas.")
-                    ThemeSwatches(settings.theme) { key ->
-                        val next = KoraThemes.byKey(key)
-                        onChange(
-                            settings.copy(
-                                theme = key,
-                                appScene = next.scenes.lastIndex,
-                                cardFrame = next.frame(settings.cardFrame),
-                                cardBackground = next.background(settings.cardBackground),
-                            )
-                        )
-                    }
+                Row(
+                    Modifier.sectionPanel().clickable(onClick = onThemes).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SectionTitle("✨ Tema", Modifier.weight(1f))
+                    Text("${KoraThemes.current.label}  ›", color = Ink.copy(alpha = 0.7f), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
 
                 if (FOREST_SCENES.size > 1) SectionPanel("🌲 Fondo de la app") {
@@ -414,15 +406,7 @@ private fun SectionPanel(
 ) {
     var expanded by rememberSaveable(title) { mutableStateOf(!collapsible) }
     val arrow by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Panel)
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
-            .animateContentSize(),
-    ) {
+    Column(Modifier.sectionPanel().animateContentSize()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -430,14 +414,7 @@ private fun SectionPanel(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                title,
-                color = Grape,
-                fontFamily = FredokaOne,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 18.sp,
-                modifier = Modifier.weight(1f),
-            )
+            SectionTitle(title, Modifier.weight(1f))
             if (collapsible) {
                 Text("▾", color = Ink.copy(alpha = 0.7f), fontSize = 22.sp, modifier = Modifier.rotate(arrow))
             }
@@ -451,52 +428,23 @@ private fun SectionPanel(
     }
 }
 
-/** Tarjetas grandes para elegir el tema de la app. */
-@Composable
-private fun ThemeSwatches(selected: String, onSelect: (String) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Tres por fila en el teléfono y más si la pantalla es ancha
-        val columns = (maxWidth / 120.dp).toInt().coerceIn(3, 7)
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            KoraThemes.all.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { theme ->
-                        ThemeSwatch(theme, isSelected = selected == theme.key, Modifier.weight(1f)) { onSelect(theme.key) }
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
-}
+/** Recuadro de una sección. */
+private fun Modifier.sectionPanel(): Modifier = fillMaxWidth()
+    .padding(top = 12.dp)
+    .clip(RoundedCornerShape(24.dp))
+    .background(Panel)
+    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
 
 @Composable
-private fun ThemeSwatch(theme: KoraThemeSpec, isSelected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
-    Column(modifier.clickable(onClick = onSelect), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(
-            painter = artPainter(theme.preview),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(96.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(
-                    if (isSelected) 3.dp else 1.dp,
-                    if (isSelected) theme.accent else Color.White.copy(alpha = 0.2f),
-                    RoundedCornerShape(18.dp),
-                ),
-        )
-        Text(
-            theme.label,
-            color = if (isSelected) theme.accentSoft else Ink.copy(alpha = 0.7f),
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 14.sp,
-            lineHeight = 17.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-    }
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        color = Grape,
+        fontFamily = FredokaOne,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 18.sp,
+        modifier = modifier,
+    )
 }
 
 /** Miniaturas de las escenas de bosque para el fondo de la app. */
@@ -531,17 +479,6 @@ private fun SceneSwatches(selected: Int, onSelect: (Int) -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        color = Ink,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 17.sp,
-        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp),
-    )
 }
 
 @Composable

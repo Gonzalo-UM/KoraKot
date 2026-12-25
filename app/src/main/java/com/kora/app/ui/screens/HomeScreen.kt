@@ -84,6 +84,7 @@ import com.kora.app.ui.components.OwlCritter
 import com.kora.app.ui.components.PuduCritter
 import com.kora.app.ui.components.ScreenScaffold
 import com.kora.app.ui.components.SpeakerDot
+import com.kora.app.ui.components.ThemesButton
 import com.kora.app.ui.components.ToyButton
 import com.kora.app.ui.components.WoodButton
 import com.kora.app.ui.components.WoodButtonShadow
@@ -103,6 +104,7 @@ fun HomeScreen(
     onStart: () -> Unit,
     onCreate: () -> Unit,
     onMenu: () -> Unit,
+    onThemes: () -> Unit,
     settings: AppSettings,
     favorites: List<Card> = emptyList(),
     recents: List<Card> = emptyList(),
@@ -125,7 +127,7 @@ fun HomeScreen(
     var headerPx by remember { mutableIntStateOf(0) }
     val headerH = with(LocalDensity.current) { headerPx.toDp() }
 
-    ScreenScaffold(title = "Inicio", onMenu = onMenu) {
+    ScreenScaffold(title = "Inicio", onMenu = onMenu, actions = { ThemesButton(onThemes) }) {
         Box(Modifier.fillMaxSize()) {
         // Capa fija: el tronco con el logo es parte del fondo y no se desplaza
         StumpStage(
