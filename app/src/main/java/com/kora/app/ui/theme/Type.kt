@@ -16,8 +16,10 @@ val FredokaOne = FontFamily(
     Font(R.font.baloo2, weight = FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800))),
 )
 
+// Los pesos van corridos en 1 respecto de Baloo a propósito: Android ignora el peso de una fuente si es
+// idéntico al último que aplicó a otra, y la letra "Sencilla" salía finita en los títulos.
 val Nunito = FontFamily(
-    Font(R.font.nunito, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.nunito, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.nunito, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    Font(R.font.nunito, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(401))),
+    Font(R.font.nunito, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(601))),
+    Font(R.font.nunito, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(701))),
 )

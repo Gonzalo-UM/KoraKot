@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.kora.app.R
 
 /** Una escena de fondo elegible (imagen completa + miniatura para el selector). */
@@ -19,6 +21,41 @@ data class StageArt(
     val topFraction: Float,
 )
 
+/** Animal ilustrado del tema; [aspect] es ancho / alto de la imagen, recortada al contorno. */
+data class AnimalArt(@DrawableRes val drawable: Int, val aspect: Float)
+
+/** Pareja (adulto y cría) posada en la rama del título; las imágenes terminan en sus patas. */
+data class PerchedPair(
+    val big: AnimalArt,
+    val bigHeight: Dp,
+    val baby: AnimalArt,
+    val babyHeight: Dp,
+    /** Corrimiento respecto del punto de la rama ([KoraThemeSpec.perchX]). */
+    val offsetX: Dp = (-6).dp,
+    /** Al asustarse: true = dan una vuelta nadando, false = un saltito. */
+    val spin: Boolean = false,
+)
+
+/** Animal que pasea por el suelo del Inicio. */
+data class WalkerArt(
+    val animal: AnimalArt,
+    val width: Dp,
+    /** Hacia dónde mira la imagen; null para los que caminan de lado (cangrejo). */
+    val facesLeft: Boolean? = true,
+    val end: Dp = 88.dp,
+    val bottom: Dp = 16.dp,
+)
+
+/** Animal que cruza la pantalla de izquierda a derecha. */
+data class FlyerArt(
+    val animal: AnimalArt,
+    val width: Dp,
+    /** Altura a la que cruza (0..1 desde arriba). */
+    val y: Float,
+    /** true = aletea (aves); false = avanza ondulando (peces, insectos). */
+    val flap: Boolean = true,
+)
+
 /**
  * Tema visual completo de la app: colores, fondo, decorados del Inicio, criaturas y
  * opciones de tarjeta. Al cambiar de tema todo se redibuja con el tema nuevo.
@@ -27,6 +64,8 @@ data class KoraThemeSpec(
     val key: String,
     val label: String,
     @DrawableRes val preview: Int,
+    /** Comienzo de la frase del Inicio, que sigue con "de palabras". */
+    val phrase: String,
     // Colores
     val night: Color,
     val panel: Color,
@@ -43,11 +82,13 @@ data class KoraThemeSpec(
     val glow: Color,
     // Fondo
     val scenes: List<SceneOption>,
-    @DrawableRes val sky: Int?,
-    val skyStars: Boolean,
+    @DrawableRes val sky: Int? = null,
+    val skyStars: Boolean = false,
     /** Estrellas que titilan por encima de la escena (cuando el cielo está dibujado en ella). */
     val starsOverScene: Boolean = false,
-    @DrawableRes val roots: Int?,
+    @DrawableRes val roots: Int? = null,
+    /** Burbujas que suben en lugar de luces que flotan. */
+    val underwater: Boolean = false,
     // Inicio
     val stage: StageArt,
     @DrawableRes val branch: Int,
@@ -59,17 +100,17 @@ data class KoraThemeSpec(
     val frontLeftAspect: Float,
     @DrawableRes val frontRight: Int,
     val frontRightAspect: Float,
+    // Animales; el Bosque los deja en null porque los suyos (búhos, pudú y polilla) tienen movimientos propios
+    val perched: PerchedPair? = null,
+    val walker: WalkerArt? = null,
+    val flyer: FlyerArt? = null,
     // Tarjetas
     val frames: List<String>,
     val backgrounds: List<String>,
-    /** Equivalencias para que las tarjetas creadas con el otro tema se vean con este. */
-    val frameMap: Map<String, String>,
-    val backgroundMap: Map<String, String>,
+    /** Equivalencias para que las tarjetas creadas con otro tema se vean con este. */
+    val frameMap: Map<String, String> = emptyMap(),
+    val backgroundMap: Map<String, String> = emptyMap(),
 ) {
-    val isOcean: Boolean get() = key == "oceano"
-    val isDesert: Boolean get() = key == "desierto"
-    val isAmazon: Boolean get() = key == "amazonas"
-
     /**
      * Traduce un borde de otro tema al de este: primero por la tabla de equivalencias y si no,
      * por posición (el 1.º borde de un tema equivale al 1.º del otro, y así).
@@ -90,6 +131,7 @@ object KoraThemes {
         key = "bosque",
         label = "Bosque",
         preview = R.drawable.fondo_bosque_3_mini,
+        phrase = "Un bosque mágico lleno",
         night = Color(0xFF120B1F),
         panel = Color(0xD91A1433),
         accent = Color(0xFFA855F7),
@@ -129,6 +171,7 @@ object KoraThemes {
         key = "oceano",
         label = "Océano",
         preview = R.drawable.oc_escena_mini,
+        phrase = "Un océano mágico lleno",
         night = Color(0xFF041A2C),
         panel = Color(0xD9082A44),
         accent = Color(0xFF2EC4D6),
@@ -141,9 +184,7 @@ object KoraThemes {
         bubbleTint = Color(0xFFA5F3FC),
         glow = Color(0xFFBFF6FF),
         scenes = listOf(SceneOption("Fondo marino", R.drawable.oc_escena, R.drawable.oc_escena_mini)),
-        sky = null,
-        skyStars = false,
-        roots = null,
+        underwater = true,
         stage = StageArt(R.drawable.oc_roca, 800f / 749f, 0.30f),
         branch = R.drawable.oc_rama,
         branchAspect = 544f / 1000f,
@@ -153,6 +194,13 @@ object KoraThemes {
         frontLeftAspect = 322f / 600f,
         frontRight = R.drawable.oc_algas_der,
         frontRightAspect = 317f / 600f,
+        perched = PerchedPair(
+            big = AnimalArt(R.drawable.oc_caballito, 200f / 400f), bigHeight = 66.dp,
+            baby = AnimalArt(R.drawable.oc_caballito_bebe, 159f / 300f), babyHeight = 44.dp,
+            offsetX = 4.dp, spin = true,
+        ),
+        walker = WalkerArt(AnimalArt(R.drawable.oc_cangrejo, 400f / 307f), width = 70.dp, facesLeft = null, end = 96.dp, bottom = 18.dp),
+        flyer = FlyerArt(AnimalArt(R.drawable.oc_pez, 300f / 241f), width = 54.dp, y = 0.34f, flap = false),
         frames = listOf("conchas", "olas"),
         backgrounds = listOf("burbujas", "arena"),
         frameMap = mapOf(
@@ -171,6 +219,7 @@ object KoraThemes {
         key = "desierto",
         label = "Desierto",
         preview = R.drawable.de_escena_mini,
+        phrase = "Un desierto mágico lleno",
         night = Color(0xFF1A1030),
         panel = Color(0xD9241634),
         accent = Color(0xFFF2A65A),
@@ -183,10 +232,7 @@ object KoraThemes {
         bubbleTint = Color(0xFFFFE0B0),
         glow = Color(0xFFFFD166),
         scenes = listOf(SceneOption("Noche en el desierto", R.drawable.de_escena, R.drawable.de_escena_mini)),
-        sky = null,
-        skyStars = false,
         starsOverScene = true,
-        roots = null,
         stage = StageArt(R.drawable.de_roca, 800f / 391f, 0.14f),
         branch = R.drawable.de_rama,
         branchAspect = 451f / 1000f,
@@ -196,6 +242,13 @@ object KoraThemes {
         frontLeftAspect = 333f / 600f,
         frontRight = R.drawable.de_plantas_der,
         frontRightAspect = 387f / 600f,
+        perched = PerchedPair(
+            big = AnimalArt(R.drawable.de_lechuza, 183f / 400f), bigHeight = 62.dp,
+            baby = AnimalArt(R.drawable.de_lechuza_bebe, 192f / 300f), babyHeight = 40.dp,
+            offsetX = 4.dp,
+        ),
+        walker = WalkerArt(AnimalArt(R.drawable.de_zorro, 400f / 305f), width = 92.dp, end = 90.dp),
+        flyer = FlyerArt(AnimalArt(R.drawable.de_murcielago, 300f / 208f), width = 56.dp, y = 0.24f),
         frames = listOf("cactus", "dunas"),
         backgrounds = listOf("estrellas", "dunas"),
         frameMap = mapOf(
@@ -212,6 +265,7 @@ object KoraThemes {
         key = "amazonas",
         label = "Amazonas",
         preview = R.drawable.am_escena_mini,
+        phrase = "Una selva mágica llena",
         night = Color(0xFF0B1F14),
         panel = Color(0xD9102A1C),
         accent = Color(0xFF7BD15A),
@@ -224,9 +278,6 @@ object KoraThemes {
         bubbleTint = Color(0xFFD6F5B8),
         glow = Color(0xFFFFE27A),
         scenes = listOf(SceneOption("Selva del Amazonas", R.drawable.am_escena, R.drawable.am_escena_mini)),
-        sky = null,
-        skyStars = false,
-        roots = null,
         stage = StageArt(R.drawable.am_roca, 800f / 406f, 0.16f),
         branch = R.drawable.am_rama,
         branchAspect = 504f / 1000f,
@@ -236,6 +287,12 @@ object KoraThemes {
         frontLeftAspect = 315f / 600f,
         frontRight = R.drawable.am_plantas_der,
         frontRightAspect = 305f / 600f,
+        perched = PerchedPair(
+            big = AnimalArt(R.drawable.am_tucan, 315f / 400f), bigHeight = 60.dp,
+            baby = AnimalArt(R.drawable.am_tucan_joven, 258f / 320f), babyHeight = 50.dp,
+        ),
+        walker = WalkerArt(AnimalArt(R.drawable.am_capibara, 400f / 302f), width = 96.dp),
+        flyer = FlyerArt(AnimalArt(R.drawable.am_guacamayo, 360f / 395f), width = 58.dp, y = 0.28f),
         frames = listOf("lianas", "tropical"),
         backgrounds = listOf("tropical", "selva"),
         frameMap = mapOf(
@@ -247,7 +304,11 @@ object KoraThemes {
         ),
     )
 
-    val all = listOf(Bosque, Oceano, Desierto, Amazonas)
+    val all = listOf(
+        Bosque, Oceano, Desierto, Amazonas,
+        Artico, BosqueJapones, Pantano, Sabana, Pradera,
+        AltaMontana, Cuevas, Volcan, Arrecife, RiosYLagos,
+    )
 
     /** Tema en uso; se lee desde Compose, así que al cambiarlo toda la app se redibuja. */
     var current by mutableStateOf(Bosque)

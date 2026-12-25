@@ -1,5 +1,6 @@
 package com.kora.app.ui.screens
 
+import com.kora.app.ui.theme.KoraThemeSpec
 import com.kora.app.ui.theme.KoraThemes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -10,13 +11,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import com.kora.app.ui.components.artPainter
 import com.kora.app.ui.components.FOREST_SCENES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -90,6 +92,7 @@ import com.kora.app.ui.theme.Grape
 import com.kora.app.ui.theme.Ink
 import com.kora.app.ui.theme.Panel
 import com.kora.app.ui.theme.Mint
+import com.kora.app.ui.theme.OnGrape
 import com.kora.app.util.createCameraUri
 import com.kora.app.util.uriToDataUrl
 import kotlinx.coroutines.Dispatchers
@@ -387,7 +390,7 @@ private fun RowScope.DataBox(value: String, label: String, tint: Color) {
 private fun RowScope.TabButton(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         label,
-        color = if (selected) Color.White else Ink.copy(alpha = 0.6f),
+        color = if (selected) OnGrape else Ink.copy(alpha = 0.6f),
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         modifier = Modifier
@@ -451,36 +454,48 @@ private fun SectionPanel(
 /** Tarjetas grandes para elegir el tema de la app. */
 @Composable
 private fun ThemeSwatches(selected: String, onSelect: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        KoraThemes.all.forEach { theme ->
-            val isSelected = selected == theme.key
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f).clickable { onSelect(theme.key) },
-            ) {
-                Image(
-                    painter = painterResource(theme.preview),
-                    contentDescription = theme.label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .border(
-                            if (isSelected) 3.dp else 1.dp,
-                            if (isSelected) theme.accent else Color.White.copy(alpha = 0.2f),
-                            RoundedCornerShape(18.dp),
-                        ),
-                )
-                Text(
-                    theme.label,
-                    color = if (isSelected) theme.accentSoft else Ink.copy(alpha = 0.7f),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Tres por fila en el teléfono y más si la pantalla es ancha
+        val columns = (maxWidth / 120.dp).toInt().coerceIn(3, 7)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            KoraThemes.all.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { theme ->
+                        ThemeSwatch(theme, isSelected = selected == theme.key, Modifier.weight(1f)) { onSelect(theme.key) }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ThemeSwatch(theme: KoraThemeSpec, isSelected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+    Column(modifier.clickable(onClick = onSelect), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(
+            painter = artPainter(theme.preview),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(
+                    if (isSelected) 3.dp else 1.dp,
+                    if (isSelected) theme.accent else Color.White.copy(alpha = 0.2f),
+                    RoundedCornerShape(18.dp),
+                ),
+        )
+        Text(
+            theme.label,
+            color = if (isSelected) theme.accentSoft else Ink.copy(alpha = 0.7f),
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 14.sp,
+            lineHeight = 17.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
@@ -492,7 +507,7 @@ private fun SceneSwatches(selected: Int, onSelect: (Int) -> Unit) {
             val scene = FOREST_SCENES[i]
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp)) {
                 Image(
-                    painter = painterResource(scene.thumb),
+                    painter = artPainter(scene.thumb),
                     contentDescription = scene.label,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -638,7 +653,7 @@ private fun BackgroundPicker(value: String, onSelect: (String) -> Unit, onPickIm
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "� Tomar foto",
+            "📷 Tomar foto",
             color = Ink,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
@@ -784,7 +799,7 @@ private fun VoicePicker(voiceName: String, onSelect: (String) -> Unit) {
 private fun VoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         label,
-        color = if (selected) Color.White else Ink.copy(alpha = 0.75f),
+        color = if (selected) OnGrape else Ink.copy(alpha = 0.75f),
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         modifier = Modifier

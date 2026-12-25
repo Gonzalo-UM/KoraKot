@@ -1,9 +1,7 @@
 package com.kora.app.ui.screens
 
-import com.kora.app.ui.components.CrabCritter
 import com.kora.app.ui.components.PerchPairCritter
 import com.kora.app.ui.components.WalkerCritter
-import com.kora.app.ui.components.SeahorseCritter
 import com.kora.app.ui.theme.KoraThemes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -18,6 +16,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,15 +63,15 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
+import com.kora.app.ui.components.artPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.kora.app.R
 import com.kora.app.data.AppSettings
 import com.kora.app.data.Card
@@ -92,6 +93,7 @@ import kotlin.math.min
 import com.kora.app.ui.theme.CardInk
 import com.kora.app.ui.theme.FredokaOne
 import com.kora.app.ui.theme.Grape
+import com.kora.app.ui.theme.Night
 import com.kora.app.ui.theme.Ink
 import com.kora.app.ui.theme.Panel
 import com.kora.app.ui.theme.Orange
@@ -169,7 +171,8 @@ fun HomeScreen(
                         fontSize = 56.sp,
                         letterSpacing = (-1).sp,
                         style = TextStyle(
-                            shadow = Shadow(color = Grape.copy(alpha = 0.45f), offset = Offset(0f, 10f), blurRadius = 35f)
+                            // Sombra oscura para que se lea también sobre nieve o flores blancas
+                            shadow = Shadow(color = Night.copy(alpha = 0.95f), offset = Offset(0f, 6f), blurRadius = 26f)
                         ),
                     )
                     // Hueco donde se posan los búhos sobre la rama
@@ -205,7 +208,7 @@ fun HomeScreen(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    (when { KoraThemes.current.isOcean -> "Un océano mágico lleno"; KoraThemes.current.isDesert -> "Un desierto mágico lleno"; KoraThemes.current.isAmazon -> "Una selva mágica llena"; else -> "Un bosque mágico lleno" }) + " de palabras. Toca una tarjeta y escúchala en voz alta. 🎧",
+                    KoraThemes.current.phrase + " de palabras. Toca una tarjeta y escúchala en voz alta. 🎧",
                     color = Ink.copy(alpha = 0.9f),
                 style = TextStyle(shadow = Shadow(color = Color(0xE60E0A24), offset = Offset(0f, 2f), blurRadius = 10f)),
                     fontSize = 15.sp,
@@ -278,22 +281,10 @@ fun HomeScreen(
             ) {
                 TitleBranch(animated = settings.animationsEnabled, flyTrigger = scrollFlights, showBranch = false, showOwls = true)
             }
-            if (KoraThemes.current.isOcean) CrabCritter(
-                Modifier.align(Alignment.BottomEnd).padding(end = 96.dp, bottom = 18.dp),
-                animated = settings.animationsEnabled,
-            ) else if (KoraThemes.current.isAmazon) WalkerCritter(
-                drawable = R.drawable.am_capibara,
-                aspect = 400f / 302f,
-                width = 96.dp,
-                facesLeft = true,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 88.dp, bottom = 16.dp),
-                animated = settings.animationsEnabled,
-            ) else if (KoraThemes.current.isDesert) WalkerCritter(
-                drawable = R.drawable.de_zorro,
-                aspect = 400f / 305f,
-                width = 92.dp,
-                facesLeft = true,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 90.dp, bottom = 16.dp),
+            val walker = KoraThemes.current.walker
+            if (walker != null) WalkerCritter(
+                walker = walker,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = walker.end, bottom = walker.bottom),
                 animated = settings.animationsEnabled,
             ) else PuduCritter(
                 // Junto a las hojas de la esquina (que pasan por delante) para dar profundidad
@@ -315,51 +306,38 @@ private val TITLE_OWLS_GAP = 80.dp
 private fun BoxScope.TitleBranch(animated: Boolean, flyTrigger: Int, showBranch: Boolean, showOwls: Boolean) {
     BoxWithConstraints(Modifier.matchParentSize()) {
         val screen = maxWidth + 40.dp // la columna tiene 20dp de margen a cada lado
-        val branchW = (screen * 1.3f).coerceIn(470.dp, 620.dp)
-        val branchH = branchW * 0.587f
         // Los búhos quedan justo a la derecha de KORA (ver TITLE_OWLS_GAP)
         val perchX = maxWidth / 2 + 46.dp
         val feetY = 114.dp
         val theme = KoraThemes.current
-        val branchH2 = branchW * theme.branchAspect
+        // En pantallas anchas (tablet, teléfono en horizontal) la rama crece lo justo para seguir
+        // entrando desde el borde izquierdo, incluso con la muesca a ese lado
+        val notch = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
+        val branchW = maxOf(
+            (screen * 1.3f).coerceIn(470.dp, 620.dp),
+            (perchX + 20.dp + notch) / theme.perchX,
+        )
+        val branchH = branchW * theme.branchAspect
         if (showBranch) Image(
-            painter = painterResource(theme.branch),
+            painter = artPainter(theme.branch),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = perchX - branchW * theme.perchX, y = feetY - branchH2 * theme.perchY)
-                .size(branchW, branchH2),
+                .offset(x = perchX - branchW * theme.perchX, y = feetY - branchH * theme.perchY)
+                .size(branchW, branchH),
         )
-        if (showOwls && theme.isDesert) PerchPairCritter(
-            big = R.drawable.de_lechuza, bigAspect = 183f / 400f, bigHeight = 62.dp,
-            baby = R.drawable.de_lechuza_bebe, babyAspect = 192f / 300f, babyHeight = 40.dp,
-            spin = false,
+        // Pareja del tema (caballitos, lechuzas, tucanes…); los búhos del bosque tienen su propio vuelo
+        val pair = theme.perched
+        if (showOwls && pair != null) PerchPairCritter(
+            pair = pair,
             modifier = Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = perchX + 4.dp, y = feetY - 62.dp),
+                .offset(x = perchX + pair.offsetX, y = feetY - pair.bigHeight),
             animated = animated,
             trigger = if (animated) flyTrigger else 0,
         )
-        // Dos tucanes mirándose en la rama de la selva
-        if (showOwls && theme.isAmazon) PerchPairCritter(
-            big = R.drawable.am_tucan, bigAspect = 315f / 400f, bigHeight = 60.dp,
-            baby = R.drawable.am_tucan_joven, babyAspect = 258f / 320f, babyHeight = 50.dp,
-            spin = false,
-            modifier = Modifier
-                .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = perchX - 6.dp, y = feetY - 60.dp),
-            animated = animated,
-            trigger = if (animated) flyTrigger else 0,
-        )
-        if (showOwls && theme.isOcean) SeahorseCritter(
-            modifier = Modifier
-                .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = perchX + 4.dp, y = feetY - 66.dp),
-            animated = animated,
-            swimTrigger = if (animated) flyTrigger else 0,
-        )
-        if (showOwls && theme.key == "bosque") OwlCritter(
+        if (showOwls && pair == null) OwlCritter(
             modifier = Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
                 .offset(x = perchX + 4.dp, y = feetY - 59.dp),
@@ -389,7 +367,7 @@ private fun StumpStage(animated: Boolean, logoColor: Color, modifier: Modifier =
         val stageWidth = minOf(maxWidth * 0.8f, 260.dp) * (if (stage.aspect < 1.2f) 0.8f else 1f)
         val stageHeight = stageWidth / stage.aspect
         Image(
-            painter = painterResource(stage.drawable),
+            painter = artPainter(stage.drawable),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.align(Alignment.BottomCenter).size(stageWidth, stageHeight),
@@ -456,7 +434,7 @@ private fun DemoCard() {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(R.drawable.animal_gatita_durmiendo),
+                painter = artPainter(R.drawable.animal_gatita_durmiendo),
                 contentDescription = "Gatita durmiendo",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.width(76.dp).aspectRatio(583f / 522f),

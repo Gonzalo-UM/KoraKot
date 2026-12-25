@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.items
@@ -119,8 +118,7 @@ val FONT_LABELS = linkedMapOf(
 )
 
 /**
- * Fondos del card en estilo bosque (Figma 51:7 a 51:10). Son capas transparentes que se dibujan
- * suaves sobre el color del card. Los patrones antiguos (brillo, lunares, rayas, cuadros, nubes)
+ * Fondos del card. Son capas transparentes que se dibujan suaves sobre el color del card. Los patrones antiguos (brillo, lunares, rayas, cuadros, nubes)
  * siguen funcionando para las tarjetas que ya los usan.
  */
 val BACKGROUND_LABELS = linkedMapOf(
@@ -135,6 +133,26 @@ val BACKGROUND_LABELS = linkedMapOf(
     "dunas" to "Dunas",
     "tropical" to "Tropical",
     "selva" to "Selva",
+    "copos" to "Copos",
+    "nieve" to "Nieve",
+    "petalos" to "Pétalos",
+    "jardin" to "Jardín",
+    "lirios" to "Lirios",
+    "charca" to "Charca",
+    "huellas" to "Huellas",
+    "pastizal" to "Pastizal",
+    "florecitas" to "Florecitas",
+    "prado" to "Prado",
+    "nubecitas" to "Nubecitas",
+    "cordillera" to "Cordillera",
+    "gemas" to "Gemas",
+    "gruta" to "Gruta",
+    "chispas" to "Chispas",
+    "volcanes" to "Volcanes",
+    "coralitos" to "Coralitos",
+    "arrecife" to "Arrecife",
+    "gotitas" to "Gotitas",
+    "orilla" to "Orilla",
 )
 
 /** Fondos que ofrece el tema en uso (más "Sin fondo"). */
@@ -143,17 +161,40 @@ fun themeBackgroundLabels() = BACKGROUND_LABELS.entries.filter { it.key == "ning
 /** Bordes que ofrece el tema en uso (más "Sin borde"). */
 fun themeFrameLabels() = FRAME_LABELS.entries.filter { it.key == "ninguno" || it.key in KoraThemes.current.frames }
 
-private val FOREST_BACKGROUNDS = mapOf(
-    "hojas" to R.drawable.fondo_card_hojas,
-    "bosque" to R.drawable.fondo_card_bosque,
-    "noche" to R.drawable.fondo_card_noche,
-    "suelo" to R.drawable.fondo_card_suelo,
-    "burbujas" to R.drawable.fondo_card_burbujas,
-    "arena" to R.drawable.fondo_card_arena,
-    "estrellas" to R.drawable.fondo_card_estrellas,
-    "dunas" to R.drawable.fondo_card_dunas,
-    "tropical" to R.drawable.fondo_card_tropical,
-    "selva" to R.drawable.fondo_card_selva,
+/** Dibujo del fondo del card: un patrón que lo cubre entero o, con [atBottom], un paisaje pegado abajo. */
+private data class CardBackground(val image: Int, val atBottom: Boolean = false)
+
+private val CARD_BACKGROUNDS = mapOf(
+    "hojas" to CardBackground(R.drawable.fondo_card_hojas),
+    "bosque" to CardBackground(R.drawable.fondo_card_bosque, atBottom = true),
+    "noche" to CardBackground(R.drawable.fondo_card_noche),
+    "suelo" to CardBackground(R.drawable.fondo_card_suelo),
+    "burbujas" to CardBackground(R.drawable.fondo_card_burbujas),
+    "arena" to CardBackground(R.drawable.fondo_card_arena),
+    "estrellas" to CardBackground(R.drawable.fondo_card_estrellas),
+    "dunas" to CardBackground(R.drawable.fondo_card_dunas),
+    "tropical" to CardBackground(R.drawable.fondo_card_tropical),
+    "selva" to CardBackground(R.drawable.fondo_card_selva),
+    "copos" to CardBackground(R.drawable.fondo_card_copos),
+    "nieve" to CardBackground(R.drawable.fondo_card_nieve, atBottom = true),
+    "petalos" to CardBackground(R.drawable.fondo_card_petalos),
+    "jardin" to CardBackground(R.drawable.fondo_card_jardin, atBottom = true),
+    "lirios" to CardBackground(R.drawable.fondo_card_lirios),
+    "charca" to CardBackground(R.drawable.fondo_card_charca, atBottom = true),
+    "huellas" to CardBackground(R.drawable.fondo_card_huellas),
+    "pastizal" to CardBackground(R.drawable.fondo_card_pastizal, atBottom = true),
+    "florecitas" to CardBackground(R.drawable.fondo_card_florecitas),
+    "prado" to CardBackground(R.drawable.fondo_card_prado, atBottom = true),
+    "nubecitas" to CardBackground(R.drawable.fondo_card_nubecitas),
+    "cordillera" to CardBackground(R.drawable.fondo_card_cordillera, atBottom = true),
+    "gemas" to CardBackground(R.drawable.fondo_card_gemas),
+    "gruta" to CardBackground(R.drawable.fondo_card_gruta, atBottom = true),
+    "chispas" to CardBackground(R.drawable.fondo_card_chispas),
+    "volcanes" to CardBackground(R.drawable.fondo_card_volcanes, atBottom = true),
+    "coralitos" to CardBackground(R.drawable.fondo_card_coralitos),
+    "arrecife" to CardBackground(R.drawable.fondo_card_arrecife, atBottom = true),
+    "gotitas" to CardBackground(R.drawable.fondo_card_gotitas),
+    "orilla" to CardBackground(R.drawable.fondo_card_orilla, atBottom = true),
 )
 
 /** Borde decorado: marco completo alrededor del card (se dibuja en 9 partes, ver FrameOverlay). */
@@ -176,6 +217,26 @@ val FRAME_LABELS = linkedMapOf(
     "dunas" to "Dunas",
     "lianas" to "Lianas",
     "tropical" to "Tropical",
+    "hielo" to "Hielo",
+    "aurora" to "Aurora",
+    "sakura" to "Sakura",
+    "bambu" to "Bambú",
+    "juncos" to "Juncos",
+    "nenufares" to "Nenúfares",
+    "acacias" to "Acacias",
+    "cebra" to "Cebra",
+    "margaritas" to "Margaritas",
+    "amapolas" to "Amapolas",
+    "cumbres" to "Cumbres",
+    "lupinos" to "Lupinos",
+    "cristales" to "Cristales",
+    "setas" to "Setas de luz",
+    "lava" to "Lava",
+    "fuego" to "Flores de fuego",
+    "corales" to "Corales",
+    "anemonas" to "Anémonas",
+    "sauce" to "Sauce",
+    "guijarros" to "Guijarros",
 )
 
 val CARD_FRAMES = mapOf(
@@ -190,6 +251,26 @@ val CARD_FRAMES = mapOf(
     "dunas" to CardFrame(Color(0xFF3B3A7A), R.drawable.marco_dunas),
     "lianas" to CardFrame(Color(0xFF4E9A3E), R.drawable.marco_lianas),
     "tropical" to CardFrame(Color(0xFF2F8F4E), R.drawable.marco_tropical),
+    "hielo" to CardFrame(Color(0xFF7FC4E8), R.drawable.marco_hielo),
+    "aurora" to CardFrame(Color(0xFF2E5C8A), R.drawable.marco_aurora),
+    "sakura" to CardFrame(Color(0xFFE88FB0), R.drawable.marco_sakura),
+    "bambu" to CardFrame(Color(0xFF6FA84B), R.drawable.marco_bambu),
+    "juncos" to CardFrame(Color(0xFF7A8F3C), R.drawable.marco_juncos),
+    "nenufares" to CardFrame(Color(0xFF3F9C7A), R.drawable.marco_nenufares),
+    "acacias" to CardFrame(Color(0xFFC9952F), R.drawable.marco_acacias),
+    "cebra" to CardFrame(Color(0xFF5A4636), R.drawable.marco_cebra),
+    "margaritas" to CardFrame(Color(0xFF8CB84A), R.drawable.marco_margaritas),
+    "amapolas" to CardFrame(Color(0xFFD9534A), R.drawable.marco_amapolas),
+    "cumbres" to CardFrame(Color(0xFF6C8FC7), R.drawable.marco_cumbres),
+    "lupinos" to CardFrame(Color(0xFF8E6FC2), R.drawable.marco_lupinos),
+    "cristales" to CardFrame(Color(0xFF8B6CE0), R.drawable.marco_cristales),
+    "setas" to CardFrame(Color(0xFF2FA9A0), R.drawable.marco_setas),
+    "lava" to CardFrame(Color(0xFFE0632F), R.drawable.marco_lava),
+    "fuego" to CardFrame(Color(0xFFEF8A3C), R.drawable.marco_fuego),
+    "corales" to CardFrame(Color(0xFFE8609A), R.drawable.marco_corales),
+    "anemonas" to CardFrame(Color(0xFF7E6BD6), R.drawable.marco_anemonas),
+    "sauce" to CardFrame(Color(0xFF6DAE5A), R.drawable.marco_sauce),
+    "guijarros" to CardFrame(Color(0xFF5B9DB8), R.drawable.marco_guijarros),
 )
 
 fun parseColor(hex: String?): Color? = try {
@@ -275,8 +356,11 @@ fun KoraCard(
                 PatternOverlay(backgroundKey, modifier = Modifier.matchParentSize())
             }
 
-            // Con marco, el contenido se mete hacia adentro para que las hojas no tapen el nombre
-            Box(Modifier.padding(if (frame != null) 10.dp else 0.dp)) {
+            // Con marco, el contenido se mete hacia adentro para que las hojas no tapen el nombre.
+            // El compacto es tan bajo que además deja lugar a la estrella, para que no tape el basurero
+            val inset = if (frame != null) 10.dp else 0.dp
+            val starRoom = if (design == "compacto" && favorite != null) 34.dp else 0.dp
+            Box(Modifier.padding(start = inset, top = inset, end = inset + starRoom, bottom = inset)) {
                 when (design) {
                     "vertical" -> VerticalCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
                     "compacto" -> CompactCard(card, titleColor, bodyColor, font, onEdit, onDelete, showActions)
@@ -319,7 +403,7 @@ fun KoraCard(
  */
 @Composable
 fun FrameOverlay(frame: CardFrame, modifier: Modifier = Modifier, corner: Dp = 38.dp, outset: Dp = 0.dp) {
-    val image = ImageBitmap.imageResource(frame.image)
+    val image = artImage(frame.image)
     Canvas(modifier) {
         val o = outset.toPx()
         val left = -o
@@ -742,13 +826,13 @@ fun CardIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, conten
 
 @Composable
 fun PatternOverlay(kind: String, modifier: Modifier = Modifier) {
-    val forest = FOREST_BACKGROUNDS[kind]
-    if (forest != null) {
+    val background = CARD_BACKGROUNDS[kind]
+    if (background != null) {
         Image(
-            painter = painterResource(forest),
+            painter = artPainter(background.image),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            alignment = if (kind == "bosque") Alignment.BottomCenter else Alignment.Center,
+            alignment = if (background.atBottom) Alignment.BottomCenter else Alignment.Center,
             alpha = 0.55f,
             modifier = modifier,
         )

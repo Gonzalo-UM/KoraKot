@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.kora.app.data.Card
 import com.kora.app.data.Subcategory
+import com.kora.app.ui.theme.KoraTheme
 import com.kora.app.ui.theme.KoraThemes
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
@@ -59,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kora.app.data.LocalStore
 import com.kora.app.ui.components.PhraseBar
+import com.kora.app.ui.components.sideCutoutPadding
 
 /** Palabras máximas en la barra de frases. */
 private const val MAX_PHRASE_WORDS = 20
@@ -78,36 +80,43 @@ fun KoraApp() {
 
     val current = session
     if (current == null) {
-        LoginScreen(
-            auth = auth,
-            googleWebClientId = config.googleWebClientId,
-            onSignedIn = { signed -> session = signed },
-        )
+        KoraTheme {
+            LoginScreen(
+                auth = auth,
+                googleWebClientId = config.googleWebClientId,
+                onSignedIn = { signed -> session = signed },
+            )
+        }
     } else {
         // key: al cambiar de usuario se descarta todo el estado del anterior
         key(current.uid) {
-            KoraMain(
-                session = current,
-                api = api,
-                onSignOut = {
-                    auth.signOut()
-                    session = null
-                },
-            )
+            // El tema del usuario va antes de KoraTheme, que toma de él los colores
+            val settingsStore = remember {
+                SettingsStore(context, current.uid, current.name)
+                    .also { KoraThemes.current = KoraThemes.byKey(it.load().theme) }
+            }
+            KoraTheme {
+                KoraMain(
+                    session = current,
+                    settingsStore = settingsStore,
+                    api = api,
+                    onSignOut = {
+                        auth.signOut()
+                        session = null
+                    },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> Unit) {
+private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: FirestoreApi, onSignOut: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val repository = remember {
         AppRepository(api, session.uid, CardMediaCache(context), LocalStore(context, session.uid))
     }
-    val settingsStore = remember { SettingsStore(context, session.uid, session.name) }
-    var settings by remember {
-        mutableStateOf(settingsStore.load().also { KoraThemes.current = KoraThemes.byKey(it.theme) })
-    }
+    var settings by remember { mutableStateOf(settingsStore.load()) }
 
     DisposableEffect(context) {
         KoraTts.ensure(context)
@@ -356,7 +365,7 @@ private fun KoraMain(session: UserSession, api: FirestoreApi, onSignOut: () -> U
                     onRemoveAt = { index -> if (index in phrase.indices) phrase.removeAt(index) },
                     onBackspace = { if (phrase.isNotEmpty()) phrase.removeAt(phrase.lastIndex) },
                     onClear = { phrase.clear() },
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().sideCutoutPadding().padding(bottom = 10.dp),
                 )
             }
         }

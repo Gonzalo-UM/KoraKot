@@ -38,47 +38,38 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kora.app.R
+import com.kora.app.ui.theme.AnimalArt
+import com.kora.app.ui.theme.FlyerArt
+import com.kora.app.ui.theme.PerchedPair
+import com.kora.app.ui.theme.WalkerArt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
 /*
- * Criaturas del tema Océano (Figma 57:5 y 57:6): caballitos de mar sobre el coral del título,
- * un cangrejo que camina de lado, un pez que cruza la pantalla y burbujas que suben.
+ * Animales de los temas (sus dibujos están en KoraThemes): la pareja posada en la rama del título,
+ * el que pasea por el suelo, el que cruza la pantalla y las burbujas de los temas submarinos.
  */
-
-/** Caballito de mar con su cría sobre el coral. Se mecen; al tocarlos (o al hacer scroll) dan una vuelta nadando. */
-@Composable
-fun SeahorseCritter(modifier: Modifier = Modifier, animated: Boolean = true, swimTrigger: Int = 0) =
-    PerchPairCritter(
-        big = R.drawable.oc_caballito, bigAspect = 200f / 400f, bigHeight = 66.dp,
-        baby = R.drawable.oc_caballito_bebe, babyAspect = 159f / 300f, babyHeight = 44.dp,
-        spin = true, modifier = modifier, animated = animated, trigger = swimTrigger,
-    )
 
 /**
  * Pareja de animales posados en la rama del título (adulto + cría). Se mecen; al tocarlos o al
- * hacer scroll saltan: con [spin] dan una vuelta completa (caballitos), sin él un saltito (lechuzas).
+ * hacer scroll saltan: con [PerchedPair.spin] dan una vuelta completa (caballitos), sin él un saltito.
  */
 @Composable
 fun PerchPairCritter(
-    big: Int, bigAspect: Float, bigHeight: androidx.compose.ui.unit.Dp,
-    baby: Int, babyAspect: Float, babyHeight: androidx.compose.ui.unit.Dp,
-    spin: Boolean,
+    pair: PerchedPair,
     modifier: Modifier = Modifier,
     animated: Boolean = true,
     trigger: Int = 0,
 ) {
-    val swimTrigger = trigger
     var taps by remember { mutableIntStateOf(0) }
     val swim = remember { Animatable(0f) }
     val swimBaby = remember { Animatable(0f) }
-    LaunchedEffect(taps + swimTrigger) {
-        if (animated && taps + swimTrigger > 0) {
+    LaunchedEffect(taps + trigger) {
+        if (animated && taps + trigger > 0) {
             launch { swim.snapTo(0f); swim.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) }
             delay(180)
             swimBaby.snapTo(0f)
@@ -96,22 +87,22 @@ fun PerchPairCritter(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        Seahorse(big, bigAspect, bigHeight, swim.value, sway, spin)
-        Seahorse(baby, babyAspect, babyHeight, swimBaby.value, -sway, spin)
+        PerchedAnimal(pair.big, pair.bigHeight, swim.value, sway, pair.spin)
+        PerchedAnimal(pair.baby, pair.babyHeight, swimBaby.value, -sway, pair.spin)
     }
 }
 
 @Composable
-private fun Seahorse(drawable: Int, aspect: Float, height: androidx.compose.ui.unit.Dp, swim: Float, sway: Float, spin: Boolean) {
+private fun PerchedAnimal(animal: AnimalArt, height: Dp, swim: Float, sway: Float, spin: Boolean) {
     // Nado: sube haciendo un arco, da una vuelta y vuelve a posarse
     val arc = sin(swim * PI).toFloat()
     Image(
-        painter = painterResource(drawable),
+        painter = artPainter(animal.drawable),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = Modifier
             .height(height)
-            .aspectRatio(aspect)
+            .aspectRatio(animal.aspect)
             .graphicsLayer {
                 if (spin) {
                     translationY = (-58f * arc + 2.5f * sway) * density
@@ -130,24 +121,13 @@ private fun Seahorse(drawable: Int, aspect: Float, height: androidx.compose.ui.u
     )
 }
 
-/** Cangrejo que camina de lado por la arena; al tocarlo corre a esconderse. */
-@Composable
-fun CrabCritter(modifier: Modifier = Modifier, animated: Boolean = true) =
-    WalkerCritter(R.drawable.oc_cangrejo, 400f / 307f, 70.dp, facesLeft = null, modifier = modifier, animated = animated)
-
 /**
  * Animal que pasea de un lado a otro por el suelo; al tocarlo sale corriendo y vuelve.
- * [facesLeft] = null para los que caminan de lado (cangrejo); si no, se da vuelta al cambiar de dirección.
+ * Se da vuelta al cambiar de dirección, salvo los que caminan de lado ([WalkerArt.facesLeft] = null).
  */
 @Composable
-fun WalkerCritter(
-    drawable: Int,
-    aspect: Float,
-    width: androidx.compose.ui.unit.Dp,
-    facesLeft: Boolean?,
-    modifier: Modifier = Modifier,
-    animated: Boolean = true,
-) {
+fun WalkerCritter(walker: WalkerArt, modifier: Modifier = Modifier, animated: Boolean = true) {
+    val facesLeft = walker.facesLeft
     var goingLeft by remember { androidx.compose.runtime.mutableStateOf(true) }
     val walk = remember { Animatable(0f) }
     val scuttle = remember { Animatable(0f) }
@@ -178,13 +158,13 @@ fun WalkerCritter(
     }
 
     Image(
-        painter = painterResource(drawable),
+        painter = artPainter(walker.animal.drawable),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = modifier
             .offset(x = (walk.value + flee.value).dp)
-            .width(width)
-            .aspectRatio(aspect)
+            .width(walker.width)
+            .aspectRatio(walker.animal.aspect)
             .graphicsLayer {
                 if (facesLeft != null) scaleX = if (goingLeft == facesLeft) 1f else -1f
                 rotationZ = (if (facesLeft == null) 5f else 2.5f) * scuttle.value
@@ -202,13 +182,9 @@ fun WalkerCritter(
     )
 }
 
-/** Pez tropical que cruza la pantalla nadando, por delante de todo. */
+/** Animal que cruza la pantalla de izquierda a derecha (pez nadando o ave aleteando). */
 @Composable
-fun Fish() = Flyer(R.drawable.oc_pez, 300f / 241f, 54.dp, yFraction = 0.34f, flap = false)
-
-/** Animal que cruza la pantalla de izquierda a derecha (pez nadando o murciélago aleteando). */
-@Composable
-fun Flyer(drawable: Int, aspect: Float, width: androidx.compose.ui.unit.Dp, yFraction: Float, flap: Boolean) {
+fun Flyer(flyer: FlyerArt) {
     val swim = rememberInfiniteTransition(label = "fish")
     val x by swim.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart), label = "x")
     val bob by swim.animateFloat(-12f, 12f, infiniteRepeatable(tween(2300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
@@ -216,21 +192,21 @@ fun Flyer(drawable: Int, aspect: Float, width: androidx.compose.ui.unit.Dp, yFra
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val fishW = width
+        val fishW = flyer.width
         val widthPx = with(density) { (maxWidth + fishW * 2).toPx() }
         val offsetX = x * widthPx - with(density) { fishW.toPx() }
-        val offsetY = with(density) { maxHeight.toPx() * yFraction + bob.dp.toPx() }
+        val offsetY = with(density) { maxHeight.toPx() * flyer.y + bob.dp.toPx() }
         Image(
-            painter = painterResource(drawable),
+            painter = artPainter(flyer.animal.drawable),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .width(fishW)
-                .aspectRatio(aspect)
+                .aspectRatio(flyer.animal.aspect)
                 .graphicsLayer {
                     translationX = offsetX
                     translationY = offsetY
-                    if (flap) {
+                    if (flyer.flap) {
                         // Aleteo: las alas se pliegan escalando el alto
                         scaleY = 0.55f + 0.45f * ((wiggle + 6f) / 12f)
                     } else {

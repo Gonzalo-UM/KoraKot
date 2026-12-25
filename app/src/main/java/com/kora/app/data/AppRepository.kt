@@ -62,6 +62,11 @@ class AppRepository(
         } catch (e: IOException) {
             offline = true
             store.snapshot(collection) ?: throw IOException("Sin conexión a internet y aún no hay tarjetas guardadas en este dispositivo.", e)
+        } catch (e: FirestoreHttpException) {
+            // Sesión vencida o servidor con problemas: se sigue con las tarjetas del teléfono
+            if (!e.temporary) throw e
+            offline = true
+            store.snapshot(collection) ?: throw e
         }
     }
 
@@ -77,6 +82,7 @@ class AppRepository(
                 } catch (e: IOException) {
                     return
                 } catch (e: FirestoreHttpException) {
+                    if (e.temporary) return
                     // Ya existe (se envió antes) o ya no se puede aplicar: no bloquear la cola
                     Log.w("AppRepository", "Cambio sin conexión descartado: ${op.type} ${op.id}", e)
                 }
@@ -113,6 +119,9 @@ class AppRepository(
             send(op)
         } catch (e: IOException) {
             offline = true
+            store.enqueue(op)
+        } catch (e: FirestoreHttpException) {
+            if (!e.temporary) throw e
             store.enqueue(op)
         }
     }

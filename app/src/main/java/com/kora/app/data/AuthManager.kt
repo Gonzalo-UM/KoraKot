@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.IOException
 
 /** Usuario con sesión iniciada. */
 data class UserSession(
@@ -100,19 +101,19 @@ class AuthManager(context: Context, private val config: FirestoreConfig) {
                 .url("https://securetoken.googleapis.com/v1/token?key=${config.apiKey}")
                 .post("grant_type=refresh_token&refresh_token=$refresh".toRequestBody(formType))
                 .build()
-            runCatching {
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    val json = JSONObject(response.body?.string().orEmpty())
-                    val fresh = json.getString("id_token")
-                    prefs.edit()
-                        .putString("idToken", fresh)
-                        .putLong("idTokenExpiresAt", System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000)
-                        .putString("refreshToken", json.optString("refresh_token", refresh))
-                        .apply()
-                    fresh
-                }
-            }.getOrNull()
+            // Sin internet la falla se avisa (IOException) para que los cambios queden en cola y no se pierdan
+            client.newCall(request).execute().use { response ->
+                if (response.code == 429 || response.code >= 500) throw IOException("No se pudo renovar la sesión (${response.code})")
+                if (!response.isSuccessful) return@use null
+                val json = JSONObject(response.body?.string().orEmpty())
+                val fresh = json.getString("id_token")
+                prefs.edit()
+                    .putString("idToken", fresh)
+                    .putLong("idTokenExpiresAt", System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000)
+                    .putString("refreshToken", json.optString("refresh_token", refresh))
+                    .apply()
+                fresh
+            }
         }
     }
 

@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.kora.app.R
 import com.kora.app.ui.theme.Night
@@ -59,7 +58,7 @@ private fun SkyStars(animated: Boolean) {
         SKY_STARS.forEachIndexed { i, star ->
             val option = if (star.sparkle) KoraDecor.sparkle else KoraDecor.star
             Image(
-                painter = painterResource(option.blurred),
+                painter = artPainter(option.blurred),
                 contentDescription = null,
                 modifier = Modifier
                     .offset(x = maxWidth * star.x - star.width.dp / 2, y = maxHeight * star.y)
@@ -96,7 +95,7 @@ fun KoraBackground(modifier: Modifier = Modifier, animated: Boolean = true, scen
         // difuminado de origen para que no compita con las tarjetas.
         // Capa 1: cielo azul noche con luna y estrellas
         if (theme.sky != null) Image(
-            painter = painterResource(theme.sky),
+            painter = artPainter(theme.sky),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.BottomCenter,
@@ -106,7 +105,7 @@ fun KoraBackground(modifier: Modifier = Modifier, animated: Boolean = true, scen
         if (theme.skyStars) SkyStars(animated)
         // Capa 2: colinas (desde la segunda colina hacia atrás van difuminadas; el prado queda nítido)
         Image(
-            painter = painterResource(FOREST_SCENES[scene.coerceIn(0, FOREST_SCENES.lastIndex)].image),
+            painter = artPainter(FOREST_SCENES[scene.coerceIn(0, FOREST_SCENES.lastIndex)].image),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.BottomCenter,
@@ -115,7 +114,7 @@ fun KoraBackground(modifier: Modifier = Modifier, animated: Boolean = true, scen
         // Capa 3: raíces del gran árbol (su rama pasa por el título del Inicio), frame 44:3
         if (theme.starsOverScene) SkyStars(animated)
         if (theme.roots != null) Image(
-            painter = painterResource(theme.roots),
+            painter = artPainter(theme.roots),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier

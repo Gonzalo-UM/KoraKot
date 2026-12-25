@@ -55,6 +55,7 @@ import com.kora.app.ui.theme.FredokaOne
 import com.kora.app.ui.theme.Grape
 import com.kora.app.ui.theme.Ink
 import com.kora.app.ui.theme.Night
+import com.kora.app.ui.theme.OnGrape
 import kotlinx.coroutines.launch
 
 /**
@@ -167,11 +168,11 @@ fun LoginScreen(
                 Button(
                     onClick = { submit() },
                     enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = Grape, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Grape, contentColor = OnGrape),
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    if (busy) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                    if (busy) CircularProgressIndicator(color = OnGrape, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                     else Text(if (creating) "Crear cuenta" else "Entrar", fontFamily = FredokaOne, fontSize = 19.sp)
                 }
 

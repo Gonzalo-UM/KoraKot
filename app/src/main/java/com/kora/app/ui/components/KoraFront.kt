@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,7 +83,7 @@ fun KoraFrontOverlay(modifier: Modifier = Modifier, animated: Boolean = true) {
     val swayR by breeze.animateFloat(2f, -3f, infiniteRepeatable(tween(2900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "swayR")
     Box(modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(KoraThemes.current.frontLeft),
+            painter = artPainter(KoraThemes.current.frontLeft),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -98,7 +97,7 @@ fun KoraFrontOverlay(modifier: Modifier = Modifier, animated: Boolean = true) {
                 },
         )
         Image(
-            painter = painterResource(KoraThemes.current.frontRight),
+            painter = artPainter(KoraThemes.current.frontRight),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -117,7 +116,7 @@ fun KoraFrontOverlay(modifier: Modifier = Modifier, animated: Boolean = true) {
 /** Fauna interactiva: luciérnagas, hormigas y una polilla (toca para que reaccionen). */
 @Composable
 fun KoraCritters(modifier: Modifier = Modifier, animated: Boolean = true) {
-    if (KoraThemes.current.isOcean) {
+    if (KoraThemes.current.underwater) {
         OceanBubbles(modifier, animated)
         return
     }
@@ -132,17 +131,13 @@ fun KoraCritters(modifier: Modifier = Modifier, animated: Boolean = true) {
     }
 }
 
-/** Polilla que cruza la pantalla por delante de todo (incluidas las hojas y las tarjetas). */
+/** Animal volador del tema, que cruza la pantalla por delante de todo (incluidas las hojas y las tarjetas). */
 @Composable
 fun KoraMothLayer(modifier: Modifier = Modifier, animated: Boolean = true) {
     if (!animated) return
     Box(modifier.fillMaxSize()) {
-        when {
-            KoraThemes.current.isOcean -> Fish()
-            KoraThemes.current.isDesert -> Flyer(R.drawable.de_murcielago, 300f / 208f, 56.dp, yFraction = 0.24f, flap = true)
-            KoraThemes.current.isAmazon -> Flyer(R.drawable.am_guacamayo, 360f / 395f, 58.dp, yFraction = 0.28f, flap = true)
-            else -> Moth()
-        }
+        val flyer = KoraThemes.current.flyer
+        if (flyer != null) Flyer(flyer) else Moth()
     }
 }
 
@@ -154,7 +149,7 @@ private fun Firefly(startX: Dp, startY: Dp, size: Dp, animated: Boolean) {
                 .offset(x = startX, y = startY)
                 .size(size)
                 .clip(CircleShape)
-                .background(Color(0xFFFFD166).copy(alpha = 0.7f))
+                .background(KoraThemes.current.glow.copy(alpha = 0.7f))
         )
         return
     }
@@ -180,7 +175,7 @@ private fun Firefly(startX: Dp, startY: Dp, size: Dp, animated: Boolean) {
             .offset(x = dx.dp, y = dy.dp)
             .size(size)
             .clip(CircleShape)
-            .background(Color(0xFFFFD166).copy(alpha = alpha))
+            .background(KoraThemes.current.glow.copy(alpha = alpha))
             .clickable { burst++ }
     )
 }
@@ -252,7 +247,7 @@ private fun Moth() {
         val offsetX = x * widthPx - with(density) { mothWidth.toPx() }
         val offsetY = with(density) { maxHeight.toPx() * 0.30f + bobY.dp.toPx() }
         Image(
-            painter = painterResource(R.drawable.animal_polilla_azul),
+            painter = artPainter(R.drawable.animal_polilla_azul),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -365,7 +360,7 @@ private fun FlyingOwl(
                 }
             }
             Image(
-                painter = painterResource(body),
+                painter = artPainter(body),
                 contentDescription = description,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
@@ -534,7 +529,7 @@ private val PUDU_NECK = TransformOrigin(0.36f, 0.42f)
 @Composable
 private fun PuduLayer(@DrawableRes drawable: Int, angle: Float = 0f, pivot: TransformOrigin = TransformOrigin.Center) {
     Image(
-        painter = painterResource(drawable),
+        painter = artPainter(drawable),
         contentDescription = null,
         contentScale = ContentScale.FillBounds,
         modifier = Modifier

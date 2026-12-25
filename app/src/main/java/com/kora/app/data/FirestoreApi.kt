@@ -11,7 +11,10 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /** Firestore respondió con un error HTTP (permisos, documento inexistente, etc.). */
-class FirestoreHttpException(val code: Int, message: String) : IllegalStateException(message)
+class FirestoreHttpException(val code: Int, message: String) : IllegalStateException(message) {
+    /** Falla pasajera (sesión por renovar, demasiadas peticiones, servidor caído): conviene reintentar más tarde. */
+    val temporary: Boolean get() = code == 401 || code == 408 || code == 429 || code >= 500
+}
 
 /** Documento leído de Firestore: nombre completo, campos y fecha de última modificación. */
 data class FirestoreDoc(
@@ -46,7 +49,11 @@ class FirestoreApi(
 
     private suspend fun request(url: String): Request.Builder {
         val builder = Request.Builder().url(url)
-        tokenProvider?.invoke()?.let { builder.header("Authorization", "Bearer $it") }
+        if (tokenProvider != null) {
+            val token = tokenProvider.invoke()
+                ?: throw FirestoreHttpException(401, "Tu sesión venció. Cierra sesión y vuelve a entrar.")
+            builder.header("Authorization", "Bearer $token")
+        }
         return builder
     }
 

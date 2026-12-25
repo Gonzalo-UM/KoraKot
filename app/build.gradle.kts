@@ -73,8 +73,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // Lectura de la orientación EXIF para que las fotos de la cámara no salgan de lado
     implementation("androidx.exifinterface:exifinterface:1.3.7")
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("io.coil-kt:coil-gif:2.7.0")
     // Inicio de sesión con Google (Credential Manager); la cuenta se valida con Firebase Auth vía REST
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")

@@ -68,7 +68,9 @@ import com.kora.app.ui.components.KoraCard
 import com.kora.app.ui.components.ErrorBox
 import com.kora.app.ui.components.LoadingBox
 import com.kora.app.ui.components.ScreenScaffold
+import com.kora.app.ui.theme.Grape
 import com.kora.app.ui.theme.Ink
+import com.kora.app.ui.theme.OnGrape
 import com.kora.app.ui.theme.Panel
 import com.kora.app.ui.theme.Orange
 import com.kora.app.util.createCameraUri
@@ -155,14 +157,6 @@ fun CardEditScreen(
             error = e.message ?: "No se pudo cargar la tarjeta"
         } finally {
             loading = false
-        }
-    }
-
-    // Al abrir el formulario, foco en el título y teclado visible
-    LaunchedEffect(loading) {
-        if (!loading) {
-            focusRequester.requestFocus()
-            keyboard?.show()
         }
     }
 
@@ -256,6 +250,12 @@ fun CardEditScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Al abrir el formulario, foco en el título y teclado visible. Va aquí dentro para que
+                // el campo ya exista: si las tarjetas estaban en memoria, pedirlo antes cerraba la app.
+                LaunchedEffect(Unit) {
+                    focusRequester.requestFocus()
+                    keyboard?.show()
+                }
                 // Vista previa con el borde y el fondo elegidos
                 KoraCard(
                     card = Card(
@@ -515,12 +515,12 @@ fun CardEditScreen(
 internal fun CategoryChip(name: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         name,
-        color = if (selected) Color.White else Ink.copy(alpha = 0.75f),
+        color = if (selected) OnGrape else Ink.copy(alpha = 0.75f),
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         modifier = Modifier
             .background(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                if (selected) Grape else MaterialTheme.colorScheme.surface,
                 RoundedCornerShape(50),
             )
             .clickable(onClick = onClick)

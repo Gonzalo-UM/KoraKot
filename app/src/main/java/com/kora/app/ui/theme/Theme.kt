@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // Colores que cambian con el tema (ver KoraThemes)
 val Night: Color get() = KoraThemes.current.night
@@ -12,6 +13,8 @@ val Panel: Color get() = KoraThemes.current.panel
 val Cream = Color(0xFF1F1733)
 val Ink = Color(0xFFF4ECFF)
 val Grape: Color get() = KoraThemes.current.accent
+/** Letras sobre el color de acento: blancas u oscuras, lo que se lea mejor en cada tema. */
+val OnGrape: Color get() = if (Grape.luminance() > 0.35f) Night else Color.White
 val GrapeDark: Color get() = KoraThemes.current.accentSoft
 val Bubble = Color(0xFFD946EF)
 val Sunny = Color(0xFFFFD166)
@@ -24,7 +27,7 @@ val CardBody = Color(0xFF5B4A75)
 
 private fun koraColors() = darkColorScheme(
     primary = Grape,
-    onPrimary = Color.White,
+    onPrimary = OnGrape,
     secondary = Bubble,
     onSecondary = Color.White,
     background = Night,

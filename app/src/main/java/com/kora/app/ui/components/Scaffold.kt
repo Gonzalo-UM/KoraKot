@@ -8,12 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +44,11 @@ import com.kora.app.ui.theme.Ink
 /** Alto de la barra superior; las capas decorativas empiezan bajo ella. */
 const val TOP_BAR_HEIGHT_DP = 58
 
+/** Deja libres los lados que tapa la muesca del teléfono en horizontal (en vertical no hace nada). */
+@Composable
+fun Modifier.sideCutoutPadding(): Modifier =
+    windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+
 /** Barra superior translúcida + área de contenido, igual en todas las pantallas. */
 @Composable
 fun ScreenScaffold(
@@ -56,6 +66,7 @@ fun ScreenScaffold(
                 .background(
                     Brush.horizontalGradient(KoraThemes.current.topBar)
                 )
+                .sideCutoutPadding()
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -76,7 +87,7 @@ fun ScreenScaffold(
             actions()
         }
         // El contenido se recorta bajo la barra: nada (ramas, aves, tarjetas al desplazar) la tapa
-        Column(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+        Column(Modifier.fillMaxWidth().weight(1f).clipToBounds().sideCutoutPadding()) {
             content()
         }
     }
