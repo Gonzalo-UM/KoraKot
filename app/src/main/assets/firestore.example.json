@@ -1,4 +1,6 @@
 {
   "projectId": "tu-proyecto-firebase",
-  "apiKey": "tu-api-key"
+  "apiKey": "tu-api-key",
+  "googleWebClientId": "",
+  "googleIosClientId": ""
 }

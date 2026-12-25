@@ -8,10 +8,14 @@ captures/
 # IDE
 .idea/
 *.iml
+xcuserdata/
+DerivedData/
+*.xcresult
 
 # Artefactos
 *.apk
 *.aab
+*.ipa
 
 # Config local (contiene datos del proyecto Firestore)
 app/src/main/assets/firestore.json

@@ -1,0 +1,10 @@
+// Tu equipo de Apple (Xcode > Settings > Accounts), p. ej. ABCDE12345.
+// Para el simulador puede quedar vacío; para un iPhone o iPad real hace falta.
+TEAM_ID =
+
+PRODUCT_NAME = Kora
+// Lleva el equipo al final porque cada identificador es único en todo Apple
+PRODUCT_BUNDLE_IDENTIFIER = com.kora.app$(TEAM_ID)
+
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1

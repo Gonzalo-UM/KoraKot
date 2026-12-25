@@ -1,0 +1,510 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4B4F5241000000000000001A /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = 4B4F5241000000000000001C /* sherpa-onnx */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4B4F5241000000000000001D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B4F5241000000000000000F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4B4F5241000000000000000C;
+			remoteInfo = Kora;
+		};
+		4B4F5241000000000000001E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B4F5241000000000000000F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4B4F5241000000000000000C;
+			remoteInfo = Kora;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4B4F52410000000000000001 /* Kora.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kora.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B4F52410000000000000002 /* KoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B4F52410000000000000003 /* KoraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KoraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B4F52410000000000000004 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4B4F52410000000000000005 /* Exceptions for "Kora" folder in "Kora" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4B4F5241000000000000000C /* Kora */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4B4F52410000000000000006 /* Kora */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4B4F52410000000000000005 /* Exceptions for "Kora" folder in "Kora" target */,
+			);
+			path = Kora;
+			sourceTree = "<group>";
+		};
+		4B4F52410000000000000007 /* KoraTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KoraTests;
+			sourceTree = "<group>";
+		};
+		4B4F52410000000000000008 /* KoraUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KoraUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4B4F52410000000000000011 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4B4F5241000000000000001A /* sherpa-onnx in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B4F52410000000000000015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B4F52410000000000000018 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4B4F52410000000000000009 = {
+			isa = PBXGroup;
+			children = (
+				4B4F5241000000000000000B /* Configuration */,
+				4B4F52410000000000000006 /* Kora */,
+				4B4F52410000000000000007 /* KoraTests */,
+				4B4F52410000000000000008 /* KoraUITests */,
+				4B4F5241000000000000000A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4B4F5241000000000000000A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4B4F52410000000000000001 /* Kora.app */,
+				4B4F52410000000000000002 /* KoraTests.xctest */,
+				4B4F52410000000000000003 /* KoraUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4B4F5241000000000000000B /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				4B4F52410000000000000004 /* Config.xcconfig */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4B4F5241000000000000000C /* Kora */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B4F52410000000000000022 /* Build configuration list for PBXNativeTarget "Kora" */;
+			buildPhases = (
+				4B4F52410000000000000010 /* Sources */,
+				4B4F52410000000000000011 /* Frameworks */,
+				4B4F52410000000000000012 /* Resources */,
+				4B4F52410000000000000013 /* Copiar dibujos, letras y voz */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4B4F52410000000000000006 /* Kora */,
+			);
+			name = Kora;
+			packageProductDependencies = (
+				4B4F5241000000000000001C /* sherpa-onnx */,
+			);
+			productName = Kora;
+			productReference = 4B4F52410000000000000001 /* Kora.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4B4F5241000000000000000D /* KoraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B4F52410000000000000023 /* Build configuration list for PBXNativeTarget "KoraTests" */;
+			buildPhases = (
+				4B4F52410000000000000014 /* Sources */,
+				4B4F52410000000000000015 /* Frameworks */,
+				4B4F52410000000000000016 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4B4F5241000000000000001F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4B4F52410000000000000007 /* KoraTests */,
+			);
+			name = KoraTests;
+			productName = KoraTests;
+			productReference = 4B4F52410000000000000002 /* KoraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4B4F5241000000000000000E /* KoraUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B4F52410000000000000024 /* Build configuration list for PBXNativeTarget "KoraUITests" */;
+			buildPhases = (
+				4B4F52410000000000000017 /* Sources */,
+				4B4F52410000000000000018 /* Frameworks */,
+				4B4F52410000000000000019 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4B4F52410000000000000020 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4B4F52410000000000000008 /* KoraUITests */,
+			);
+			name = KoraUITests;
+			productName = KoraUITests;
+			productReference = 4B4F52410000000000000003 /* KoraUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4B4F5241000000000000000F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1620;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					4B4F5241000000000000000C = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					4B4F5241000000000000000D = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = 4B4F5241000000000000000C;
+					};
+					4B4F5241000000000000000E = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = 4B4F5241000000000000000C;
+					};
+				};
+			};
+			buildConfigurationList = 4B4F52410000000000000021 /* Build configuration list for PBXProject "Kora" */;
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				es,
+				Base,
+			);
+			mainGroup = 4B4F52410000000000000009;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4B4F5241000000000000001B /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4B4F5241000000000000000A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4B4F5241000000000000000C /* Kora */,
+				4B4F5241000000000000000D /* KoraTests */,
+				4B4F5241000000000000000E /* KoraUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4B4F52410000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B4F52410000000000000016 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B4F52410000000000000019 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		4B4F52410000000000000013 /* Copiar dibujos, letras y voz */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copiar dibujos, letras y voz";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Los dibujos, las letras, la voz y la configuración son los de Android: se copian de su carpeta al compilar\nset -e\nANDROID=\"$SRCROOT/../app/src/main\"\nAPP=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nif [ ! -f \"$ANDROID/assets/firestore.json\" ]; then\n  echo \"error: Falta app/src/main/assets/firestore.json (ver README.md)\"\n  exit 1\nfi\nif [ ! -f \"$ANDROID/assets/piper/es_ES-sharvard-medium.onnx\" ]; then\n  echo \"error: Falta la voz. Ejecuta scripts/fetch-tts-assets.sh\"\n  exit 1\nfi\nmkdir -p \"$APP\"\ncp \"$ANDROID/assets/firestore.json\" \"$APP/\"\nrsync -a --delete --exclude=\"ic_launcher*\" \"$ANDROID/res/drawable-nodpi/\" \"$APP/Art/\"\nrsync -a --delete \"$ANDROID/res/font/\" \"$APP/Fonts/\"\nrsync -a --delete \"$ANDROID/assets/piper/\" \"$APP/piper/\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4B4F52410000000000000010 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B4F52410000000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B4F52410000000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4B4F5241000000000000001F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B4F5241000000000000000C /* Kora */;
+			targetProxy = 4B4F5241000000000000001D /* PBXContainerItemProxy */;
+		};
+		4B4F52410000000000000020 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B4F5241000000000000000C /* Kora */;
+			targetProxy = 4B4F5241000000000000001E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4B4F52410000000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4B4F52410000000000000004 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "$(TEAM_ID)";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4B4F52410000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4B4F52410000000000000004 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "$(TEAM_ID)";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4B4F52410000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Kora/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			name = Debug;
+		};
+		4B4F52410000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Kora/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			name = Release;
+		};
+		4B4F52410000000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kora.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kora.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kora";
+			};
+			name = Debug;
+		};
+		4B4F5241000000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kora.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kora.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kora";
+			};
+			name = Release;
+		};
+		4B4F5241000000000000002B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kora.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Kora;
+			};
+			name = Debug;
+		};
+		4B4F5241000000000000002C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kora.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Kora;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4B4F52410000000000000021 /* Build configuration list for PBXProject "Kora" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B4F52410000000000000025 /* Debug */,
+				4B4F52410000000000000026 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B4F52410000000000000022 /* Build configuration list for PBXNativeTarget "Kora" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B4F52410000000000000027 /* Debug */,
+				4B4F52410000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B4F52410000000000000023 /* Build configuration list for PBXNativeTarget "KoraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B4F52410000000000000029 /* Debug */,
+				4B4F5241000000000000002A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B4F52410000000000000024 /* Build configuration list for PBXNativeTarget "KoraUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B4F5241000000000000002B /* Debug */,
+				4B4F5241000000000000002C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4B4F5241000000000000001B /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
+			requirement = {
+				kind = exactVersion;
+				version = 1.13.8;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4B4F5241000000000000001C /* sherpa-onnx */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B4F5241000000000000001B /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			productName = "sherpa-onnx";
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4B4F5241000000000000000F /* Project object */;
+}
