@@ -317,6 +317,8 @@ private fun KoraMain(session: UserSession, settingsStore: SettingsStore, api: Fi
                     onOpenCategory = { category ->
                         navigateTo("cards/${category.id}?name=${Uri.encode(category.name)}")
                     },
+                    knownCategories = menuCategories,
+                    knownSubcategories = menuSubcategories,
                 )
             }
 

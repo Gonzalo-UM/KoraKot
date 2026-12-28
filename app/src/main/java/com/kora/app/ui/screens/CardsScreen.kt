@@ -2,7 +2,6 @@ package com.kora.app.ui.screens
 
 
 import com.kora.app.data.shownIcon
-import androidx.compose.foundation.lazy.LazyRow
 import com.kora.app.data.DEFAULT_SUBCATEGORY_ID
 import com.kora.app.data.subcategoryIn
 import com.kora.app.data.subcategoriesOf
@@ -76,14 +75,17 @@ fun CardsScreen(
     favorites: List<String> = emptyList(),
     onToggleFavorite: (String) -> Unit = {},
     onOpenCategory: (Category) -> Unit = {},
+    knownCategories: List<Category> = emptyList(),
+    knownSubcategories: List<Subcategory> = emptyList(),
 ) {
     val showAll = categoryId == DEFAULT_CATEGORY_ID
     // Subcategoría elegida (null = todas las de la categoría)
     var selectedSub by remember(categoryId, initialSubcategory) { mutableStateOf(initialSubcategory) }
-    var subcategories by remember { mutableStateOf<List<Subcategory>>(emptyList()) }
+    // Parten con lo que la app ya conoce, para que las filas de arriba no desaparezcan mientras se consulta
+    var categories by remember { mutableStateOf(knownCategories) }
+    var subcategories by remember { mutableStateOf(knownSubcategories) }
     var cards by remember { mutableStateOf<List<Card>?>(null) }
     var layout by remember(categoryId) { mutableStateOf(settingsStore.getCategoryLayout(categoryId)) }
-    var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     var cardToDelete by remember { mutableStateOf<Card?>(null) }
@@ -131,8 +133,8 @@ fun CardsScreen(
         },
     ) {
         // Categorías arriba (Todo + cada una) para cambiar rápido, y debajo sus subcategorías
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ChipRow(
+            selectedIndex = allCategories.indexOfFirst { it.id == categoryId },
             contentPadding = PaddingValues(horizontal = 10.dp),
             modifier = Modifier.padding(top = 10.dp),
         ) {
@@ -144,8 +146,8 @@ fun CardsScreen(
         }
         // Subcategorías de la categoría: se cambia de una a otra sin volver al menú
         if (!showAll && (visibleSubs.size > 1 || (visibleSubs.size == 1 && visibleSubs[0].id != DEFAULT_SUBCATEGORY_ID))) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ChipRow(
+                selectedIndex = visibleSubs.indexOfFirst { it.id == selectedSub } + 1, // la 0 es "Todas"
                 contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier.padding(top = 8.dp),
             ) {

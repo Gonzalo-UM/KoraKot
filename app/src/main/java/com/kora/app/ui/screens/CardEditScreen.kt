@@ -19,13 +19,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,7 +53,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -295,7 +301,7 @@ fun CardEditScreen(
                 )
 
                 Text("Categoría", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipRow(selectedIndex = categories.indexOfFirst { it.id == categoryId }) {
                     items(categories, key = { it.id }) { category ->
                         CategoryChip(
                             name = "${category.shownIcon} ${category.name}",
@@ -313,16 +319,19 @@ fun CardEditScreen(
                 }
 
                 Text("Subcategoría", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(subcategoriesOf(categoryId, subcategories, allCards), key = { it.id }) { sub ->
-                        CategoryChip(
-                            name = "${sub.shownIcon} ${sub.name}",
-                            selected = subcategoryId == sub.id,
-                            onClick = { subcategoryId = sub.id },
-                        )
-                    }
-                    item {
-                        CategoryChip("➕ Nueva", selected = false) { showNewSubcategory = true }
+                val categorySubs = subcategoriesOf(categoryId, subcategories, allCards)
+                key(categoryId) { // al cambiar de categoría, la fila de subcategorías empieza de nuevo
+                    ChipRow(selectedIndex = categorySubs.indexOfFirst { it.id == subcategoryId }) {
+                        items(categorySubs, key = { it.id }) { sub ->
+                            CategoryChip(
+                                name = "${sub.shownIcon} ${sub.name}",
+                                selected = subcategoryId == sub.id,
+                                onClick = { subcategoryId = sub.id },
+                            )
+                        }
+                        item {
+                            CategoryChip("➕ Nueva", selected = false) { showNewSubcategory = true }
+                        }
                     }
                 }
 
@@ -525,5 +534,32 @@ internal fun CategoryChip(name: String, selected: Boolean, onClick: () -> Unit) 
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+/**
+ * Fila de chips que se desliza hacia el lado y mantiene a la vista el elegido (al medio, si la fila alcanza).
+ * [selectedIndex] es su lugar en la fila, o -1 si todavía no aparece.
+ */
+@Composable
+internal fun ChipRow(
+    selectedIndex: Int,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    content: LazyListScope.() -> Unit,
+) {
+    // Espacio a la izquierda del elegido para que quede al medio (un chip mide unos 110 dp)
+    val before = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp / 2 - 55.dp).roundToPx() }
+    // Las categorías se cargan con la pantalla ya abierta: al aparecer la elegida, la fila nace en su lugar
+    val listState = key(selectedIndex < 0) { rememberLazyListState(selectedIndex.coerceAtLeast(0), -before) }
+    LaunchedEffect(selectedIndex, before) { // al elegir otro o al girar la pantalla
+        if (selectedIndex >= 0) listState.animateScrollToItem(selectedIndex, -before)
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = contentPadding,
+        content = content,
     )
 }
